@@ -102,20 +102,34 @@ async function GET_(req: Request, { params }: { params: { id: string } }) {
   });
   const whoFor = user?.name || user?.email || "Activity Central";
 
-  await prisma.download.create({
-    data: {
-      userId: session.user.id,
-      templateId: template.id,
-      templateName: displayTitle(template),
-      category: template.category,
-    },
-  });
+  // The site owner's own downloads are left clean: no stamp, and not counted in "Recently downloaded" /
+  // "Popular this month". Every other account is stamped and recorded as before.
+  if (!viewer.isAdmin) {
+    await prisma.download.create({
+      data: {
+        userId: session.user.id,
+        templateId: template.id,
+        templateName: displayTitle(template),
+        category: template.category,
+      },
+    });
+  }
 
   const original = await fetch(fileUrl);
   if (!original.ok) {
     // The file itself couldn't be fetched (unlikely) — fall back to sending
     // people straight to it rather than showing an error.
     return NextResponse.redirect(fileUrl);
+  }
+
+  if (viewer.isAdmin) {
+    const fileName = fileUrl.split("/").pop() ?? "activity.pdf";
+    return new NextResponse(await original.arrayBuffer(), {
+      headers: {
+        "Content-Type": "application/pdf",
+        "Content-Disposition": `inline; filename="${fileName}"`,
+      },
+    });
   }
 
   try {
