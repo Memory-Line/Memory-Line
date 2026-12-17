@@ -6,6 +6,7 @@ export const PLAYABLE_CATEGORIES = new Set([
   "Word Searches",
   "Crosswords",
   "Guess the Word",
+  "Guess the Animal",
   "Trivia",
   "Matching Pairs",
   "Colouring Pages",

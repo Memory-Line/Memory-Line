@@ -16,6 +16,7 @@ export const CATEGORIES: Category[] = [
   { key: "Sudoku", slug: "sudoku", color: "#2F7A63", tint: "#D6EBE3" },
   { key: "Word Searches", slug: "word-searches", color: "#5B9AA0", tint: "#D9E7E6" },
   { key: "Guess the Word", slug: "guess-the-word", color: "#8B6FB0", tint: "#E5DEEF" },
+  { key: "Guess the Animal", slug: "guess-the-animal", color: "#A0683C", tint: "#F1E1D2" },
   { key: "Trivia", slug: "trivia", color: "#3E7CAA", tint: "#D7E4EF" },
   { key: "Bingo", slug: "bingo", color: "#B05F6C", tint: "#F1DEDE" },
   { key: "Snakes and Ladders", slug: "snakes-and-ladders", color: "#7A9B5E", tint: "#E5EDDD" },

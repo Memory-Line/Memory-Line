@@ -1,6 +1,6 @@
 import {
   Star, Heart, Music, Palette, BookOpen, Sun, Gift, Smile, Camera, Coffee, Flower2, Leaf, Home, Puzzle, Footprints,
-  PersonStanding, LayoutGrid, Grid3x3, Search, CircleHelp, Lightbulb, Hash, Dices, MessagesSquare, Layers, Eye, Mic,
+  PersonStanding, LayoutGrid, Grid3x3, Search, CircleHelp, Lightbulb, Hash, Dices, MessagesSquare, Layers, PawPrint, Eye, Mic,
   MessageSquareText, Hand, Newspaper,
 } from "lucide-react";
 import { createElement } from "react";
@@ -51,6 +51,7 @@ export const CATEGORY_ICONS: Record<string, any> = {
   "Colouring Pages": Palette,
   "Conversation Starters": MessagesSquare,
   "Matching Pairs": Layers,
+  "Guess the Animal": PawPrint,
   "Spot the Difference": Eye,
   "Sing-Alongs": Mic,
   "Communication Cards": MessageSquareText,

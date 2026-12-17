@@ -10,6 +10,7 @@ import { isSudokuLevel, SUDOKU_LEVELS, sudokuPuzzle } from "@/lib/sudoku";
 import { wordSearch } from "@/lib/wordSearch";
 import { crossword } from "@/lib/crossword";
 import { guessTheWord } from "@/lib/guessTheWord";
+import { guessTheAnimal } from "@/lib/guessTheAnimal";
 import { triviaQuiz } from "@/lib/trivia";
 import { snakesAndLaddersBoard } from "@/lib/snakesAndLadders";
 import { colouringPage } from "@/lib/colouring";
@@ -20,6 +21,7 @@ import WordSearchPlayer from "@/components/WordSearchPlayer";
 import CrosswordPlayer from "@/components/CrosswordPlayer";
 import GuessTheWordPlayer from "@/components/GuessTheWordPlayer";
 import TriviaPlayer from "@/components/TriviaPlayer";
+import GuessTheAnimalPlayer from "@/components/GuessTheAnimalPlayer";
 import SnakesAndLaddersPlayer from "@/components/SnakesAndLaddersPlayer";
 import ColouringPlayer from "@/components/ColouringPlayer";
 import MatchingPairsPlayer from "@/components/MatchingPairsPlayer";
@@ -100,6 +102,9 @@ export default async function PublicSamplePlayPage({ params }: { params: { id: s
   } else if (template.category === "Guess the Word") {
     const data = guessTheWord(number, template.subcategory);
     if (data) player = <GuessTheWordPlayer {...common} clue={data.clue} answer={data.answer} tries={data.tries} />;
+  } else if (template.category === "Guess the Animal") {
+    const names = guessTheAnimal(number);
+    if (names) player = <GuessTheAnimalPlayer {...common} pdfUrl={template.fileUrl ?? undefined} names={names} />;
   } else if (template.category === "Trivia") {
     const data = triviaQuiz(number, template.subcategory);
     if (data) player = <TriviaPlayer {...common} questions={data.questions} />;
@@ -133,7 +138,7 @@ export default async function PublicSamplePlayPage({ params }: { params: { id: s
       <div className="mt-8 rounded-2xl border border-sage bg-card p-5 sm:p-6 text-center">
         <p className="font-serif text-lg mb-1">{COMING_SOON ? "Coming soon" : "Like what you see?"}</p>
         <p className="text-sm text-inkSoft mb-4">
-          This is one of {template.category} — there are more like it across 17 categories.
+          This is one of {template.category} — there are more like it across 18 categories.
         </p>
         {COMING_SOON ? (
           <Link

@@ -11,6 +11,7 @@ import { isSudokuLevel, SUDOKU_LEVELS, sudokuPuzzle } from "@/lib/sudoku";
 import { wordSearch } from "@/lib/wordSearch";
 import { crossword } from "@/lib/crossword";
 import { guessTheWord } from "@/lib/guessTheWord";
+import { guessTheAnimal } from "@/lib/guessTheAnimal";
 import { triviaQuiz } from "@/lib/trivia";
 import { snakesAndLaddersBoard } from "@/lib/snakesAndLadders";
 import { colouringPage } from "@/lib/colouring";
@@ -21,6 +22,7 @@ import WordSearchPlayer from "@/components/WordSearchPlayer";
 import CrosswordPlayer from "@/components/CrosswordPlayer";
 import GuessTheWordPlayer from "@/components/GuessTheWordPlayer";
 import TriviaPlayer from "@/components/TriviaPlayer";
+import GuessTheAnimalPlayer from "@/components/GuessTheAnimalPlayer";
 import SnakesAndLaddersPlayer from "@/components/SnakesAndLaddersPlayer";
 import ColouringPlayer from "@/components/ColouringPlayer";
 import MatchingPairsPlayer from "@/components/MatchingPairsPlayer";
@@ -120,6 +122,9 @@ export default async function PlayPage({ params }: { params: { id: string } }) {
   } else if (template.category === "Guess the Word" && !template.occasion) {
     const data = guessTheWord(number, template.subcategory);
     if (data) player = <GuessTheWordPlayer {...common} clue={data.clue} answer={data.answer} tries={data.tries} />;
+  } else if (template.category === "Guess the Animal" && !template.occasion) {
+    const names = guessTheAnimal(number);
+    if (names) player = <GuessTheAnimalPlayer {...common} pdfUrl={template.fileUrl ?? undefined} names={names} />;
   } else if (template.category === "Trivia" && !template.occasion) {
     const data = triviaQuiz(number, template.subcategory);
     if (data) player = <TriviaPlayer {...common} questions={data.questions} />;
