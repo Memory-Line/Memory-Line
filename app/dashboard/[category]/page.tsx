@@ -18,6 +18,7 @@ export function generateStaticParams() {
     { category: "crosswords" },
     { category: "word-searches" },
     { category: "guess-the-word" },
+    { category: "guess-the-animal" },
     { category: "trivia" },
     { category: "bingo" },
     { category: "snakes-and-ladders" },
@@ -36,6 +37,7 @@ export const dynamic = "force-dynamic";
 
 // The line under the heading on a category's page. Categories not listed here keep the general line below.
 const SUBTITLES: Record<string, string> = {
+  "Guess the Animal": "Animals in disguise: drag each name onto its picture, or print and write it in.",
   Bingo: "Bingo cards and a built-in caller for fun, inclusive group games.",
   "Sing-Alongs": "Song words for much-loved classics, ready to print and sing together.",
   "Physical & Exercise": "Gentle seated and standing exercises to keep residents moving safely.",

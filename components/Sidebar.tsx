@@ -21,6 +21,7 @@ const HOVER_COLORS: Record<string, string> = {
   Crosswords: "#A6822C",
   "Word Searches": "#3E8A8F",
   "Guess the Word": "#8B6FB0",
+  "Guess the Animal": "#A0683C",
   Trivia: "#3E7CAA",
   Bingo: "#B05F6C",
   "Snakes and Ladders": "#5A8A44",
