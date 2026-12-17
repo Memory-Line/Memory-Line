@@ -130,7 +130,7 @@ export default function GuessTheAnimalPlayer({
   }
 
   return (
-    <div className="w-full max-w-[620px]">
+    <div className="w-full max-w-[620px] lg:max-w-[900px] play-two-col" style={{ ["--panel" as string]: "230px" }}>
       <p className="text-sm text-inkSoft mb-3 text-center">Drag each name onto its animal. You can also tap a name, then tap the picture.</p>
 
       {loadError && (
@@ -143,7 +143,7 @@ export default function GuessTheAnimalPlayer({
 
       {images && (
         <>
-          <div className="sticky top-0 z-10 flex flex-wrap justify-center gap-2 rounded-xl bg-card border border-line p-3 mb-2 min-h-[62px]">
+          <div className="sticky top-0 z-10 flex flex-wrap lg:flex-col lg:flex-nowrap justify-center gap-2 rounded-xl bg-card border border-line p-3 mb-2 min-h-[62px]">
             {order
               .filter((i) => !found.includes(i))
               .map((i) => (
@@ -189,7 +189,7 @@ export default function GuessTheAnimalPlayer({
 
           <p className="text-center font-bold min-h-[28px] mb-2" aria-live="polite">{message}</p>
 
-          <div className="grid grid-cols-3 gap-3 rounded-xl bg-card border border-line p-3">
+          <div className="grid grid-cols-3 gap-3 rounded-xl bg-card border border-line p-3 play-board">
             {images.map((src, i) => {
               const done = found.includes(i);
               return (
@@ -227,7 +227,7 @@ export default function GuessTheAnimalPlayer({
         </>
       )}
 
-      <div className="mt-6 pt-4 border-t border-line">
+      <div className="mt-6 pt-4 border-t border-line play-wide">
         <p className="text-xs font-semibold text-inkSoft mb-2">Prefer paper?</p>
         <div className="flex flex-wrap gap-2">
           <a href={`/api/download/${templateId}?file=standard`} target="_blank" rel="noopener noreferrer" className="flex items-center gap-1.5 rounded-lg px-4 py-2 text-sm font-semibold" style={{ background: "#E4EEE2", color: "#6D8C6A" }}>
