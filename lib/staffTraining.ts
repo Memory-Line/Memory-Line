@@ -4,7 +4,7 @@
 export const STAFF_TRAINING = {
   // The private address staff are given: /staff-training/<slug>
   slug: "wsIyoEgRneny",
-  course: "Evacuation chair and ski sheets",
+  course: "Ski Sheets and Evac Chair Competency",
   videos: [
     { title: "Evacuation chair", youtubeId: "OS-ujoYac0A" },
     { title: "Ski sheets", youtubeId: "V9XxwUu9z28" },
