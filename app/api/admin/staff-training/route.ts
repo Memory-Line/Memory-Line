@@ -12,9 +12,10 @@ function london(d: Date) {
 }
 
 // Admin only: the sign-off report as a spreadsheet (CSV opens in Excel).
-async function GET_() {
+async function GET_(req: Request) {
   if (!(await requireAdmin())) return NextResponse.json({ error: "Not authorized" }, { status: 403 });
-  const rows = await prisma.staffSignoff.findMany({ orderBy: { signedAt: "asc" } });
+  const training = new URL(req.url).searchParams.get("training");
+  const rows = await prisma.staffSignoff.findMany({ where: training ? { trainingId: training } : {}, orderBy: { signedAt: "asc" } });
   const lines = ["Initials,Date,Time,Training", ...rows.map((r) => {
     const { date, time } = london(r.signedAt);
     return [r.initials, date, time, `"${r.course.replace(/"/g, '""')}"`].join(",");

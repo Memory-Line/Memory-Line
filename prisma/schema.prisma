@@ -400,10 +400,23 @@ model PlayData {
 // One row each time a member of staff signs off the evacuation chair and ski sheet videos. Staff give
 // initials only; the admin reads the list (and downloads it) at /dashboard/admin/staff-training.
 model StaffSignoff {
-  id       String   @id @default(cuid())
-  course   String
-  initials String
-  signedAt DateTime @default(now())
+  id         String   @id @default(cuid())
+  trainingId String?
+  course     String
+  initials   String
+  signedAt   DateTime @default(now())
 
   @@index([signedAt])
+  @@index([trainingId])
+}
+
+// One staff training topic (a tab on the admin page): its name, the title shown in the report, its YouTube
+// videos in order, and its own private staff link (/staff-training/<slug>). Added and edited by the admin.
+model StaffTraining {
+  id        String   @id @default(cuid())
+  slug      String   @unique
+  tab       String
+  course    String
+  videos    Json     // [{ title, youtubeId }]
+  createdAt DateTime @default(now())
 }
