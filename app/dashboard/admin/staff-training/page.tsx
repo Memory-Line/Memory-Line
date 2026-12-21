@@ -13,15 +13,15 @@ export default async function StaffTrainingReport() {
     date: d.toLocaleDateString("en-GB", { timeZone: "Europe/London" }),
     time: d.toLocaleTimeString("en-GB", { timeZone: "Europe/London", hour: "2-digit", minute: "2-digit" }),
   });
-  const ready = STAFF_TRAINING.videos.every((v) => v.youtubeId);
+  const ready = STAFF_TRAINING.sections.every((s) => s.videos.every((v) => v.youtubeId));
   return (
     <div className="max-w-2xl">
       <h1 className="font-serif text-2xl sm:text-3xl">Staff sign-off report</h1>
-      <p className="text-clay text-sm mt-0.5">{STAFF_TRAINING.course}: who has watched both videos and signed, newest first.</p>
+      <p className="text-clay text-sm mt-0.5">Who has watched the videos and signed ({STAFF_TRAINING.sections.map((s) => s.tab).join(", ")}), newest first.</p>
       <div className="rounded-xl bg-card border border-line p-3 mt-4 text-sm">
         <div className="font-semibold">Link for staff</div>
         <StaffLink path={`/staff-training/${STAFF_TRAINING.slug}`} />
-        {!ready && <div className="mt-1 text-clay">The two video links are not set up yet, so the page will say so until they are.</div>}
+        {!ready && <div className="mt-1 text-clay">Some video links are not set up yet, so the page will say so until they are.</div>}
       </div>
       <div className="flex items-center justify-between mt-4">
         <div className="text-sm">{rows.length} signed</div>
@@ -32,12 +32,12 @@ export default async function StaffTrainingReport() {
       </div>
       <div className="rounded-xl bg-card border border-line mt-2 overflow-hidden">
         <table className="w-full text-sm">
-          <thead><tr className="text-left text-clay border-b border-line"><th className="p-2.5">Initials</th><th className="p-2.5">Date</th><th className="p-2.5">Time</th><th className="p-2.5"></th></tr></thead>
+          <thead><tr className="text-left text-clay border-b border-line"><th className="p-2.5">Initials</th><th className="p-2.5">Training</th><th className="p-2.5">Date</th><th className="p-2.5">Time</th><th className="p-2.5"></th></tr></thead>
           <tbody>
             {rows.map((r) => { const f = fmt(r.signedAt); return (
-              <tr key={r.id} className="border-b border-line last:border-0"><td className="p-2.5 font-semibold tracking-wider">{r.initials}</td><td className="p-2.5">{f.date}</td><td className="p-2.5">{f.time}</td><td className="p-2.5 text-right"><RemoveRow id={r.id} initials={r.initials} /></td></tr>
+              <tr key={r.id} className="border-b border-line last:border-0"><td className="p-2.5 font-semibold tracking-wider">{r.initials}</td><td className="p-2.5">{r.course}</td><td className="p-2.5">{f.date}</td><td className="p-2.5">{f.time}</td><td className="p-2.5 text-right"><RemoveRow id={r.id} initials={r.initials} /></td></tr>
             ); })}
-            {rows.length === 0 && <tr><td className="p-3 text-clay" colSpan={4}>Nobody has signed yet.</td></tr>}
+            {rows.length === 0 && <tr><td className="p-3 text-clay" colSpan={5}>Nobody has signed yet.</td></tr>}
           </tbody>
         </table>
       </div>

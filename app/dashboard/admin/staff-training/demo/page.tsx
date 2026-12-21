@@ -1,5 +1,5 @@
 import { STAFF_TRAINING } from "@/lib/staffTraining";
-import StaffTrainingPlayer from "@/app/staff-training/[slug]/StaffTrainingPlayer";
+import StaffTrainingTabs from "@/app/staff-training/[slug]/StaffTrainingTabs";
 
 export const metadata = { title: "Staff sign-off demo (admin) | Activity Central" };
 
@@ -11,9 +11,8 @@ export default function StaffTrainingDemo() {
       <div className="rounded-xl bg-[#f2e2b8] p-3 mb-4 text-sm font-semibold">
         Demo only: nothing is locked and nothing is saved. Staff see the locked version.
       </div>
-      <h1 className="font-serif text-2xl sm:text-3xl mb-1">{STAFF_TRAINING.course}</h1>
-      <p className="text-sm text-[#5a564b] mb-4">Watch both videos, one after the other, then sign.</p>
-      <StaffTrainingPlayer slug={STAFF_TRAINING.slug} videos={STAFF_TRAINING.videos} demo />
+      <h1 className="font-serif text-2xl sm:text-3xl mb-4">{STAFF_TRAINING.title}</h1>
+      <StaffTrainingTabs slug={STAFF_TRAINING.slug} sections={STAFF_TRAINING.sections} demo />
     </div>
   );
 }
