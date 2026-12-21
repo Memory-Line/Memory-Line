@@ -110,7 +110,7 @@ function LockedVideo({ video, unlocked, onDone, demo }: { video: Video; unlocked
   );
 }
 
-export default function StaffTrainingPlayer({ slug, videos, demo }: { slug: string; videos: Video[]; demo?: boolean }) {
+export default function StaffTrainingPlayer({ slug, sectionId, videos, demo }: { slug: string; sectionId: string; videos: Video[]; demo?: boolean }) {
   const [doneCount, setDoneCount] = useState(0);
   const [checked, setChecked] = useState(false);
   const [initials, setInitials] = useState("");
@@ -127,7 +127,7 @@ export default function StaffTrainingPlayer({ slug, videos, demo }: { slug: stri
     setSaving(true); setError("");
     if (demo) { setSignedAt(new Date().toLocaleString("en-GB")); setSaving(false); return; }
     try {
-      const r = await fetch("/api/staff-training/sign", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ slug, initials }) });
+      const r = await fetch("/api/staff-training/sign", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ slug, sectionId, initials }) });
       const j = await r.json();
       if (!r.ok) throw new Error(j.error || "Could not save. Please try again.");
       setSignedAt(new Date(j.signedAt).toLocaleString("en-GB"));
