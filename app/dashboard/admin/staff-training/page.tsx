@@ -1,5 +1,6 @@
 import { prisma } from "@/lib/prisma";
 import { STAFF_TRAINING } from "@/lib/staffTraining";
+import StaffLink from "./StaffLink";
 
 export const metadata = { title: "Staff sign-off report (admin) | Activity Central" };
 export const dynamic = "force-dynamic";
@@ -18,7 +19,7 @@ export default async function StaffTrainingReport() {
       <p className="text-clay text-sm mt-0.5">{STAFF_TRAINING.course}: who has watched both videos and signed, newest first.</p>
       <div className="rounded-xl bg-card border border-line p-3 mt-4 text-sm">
         <div className="font-semibold">Link for staff</div>
-        <div className="break-all mt-1">/staff-training/{STAFF_TRAINING.slug}</div>
+        <StaffLink path={`/staff-training/${STAFF_TRAINING.slug}`} />
         {!ready && <div className="mt-1 text-clay">The two video links are not set up yet, so the page will say so until they are.</div>}
       </div>
       <div className="flex items-center justify-between mt-4">
