@@ -169,6 +169,12 @@ export default function Sidebar({
             active={pathname === "/dashboard/admin/forms"}
           />
           <NavItem
+            href="/dashboard/admin/staff-training"
+            icon={ClipboardList}
+            label="Staff sign-offs (admin)"
+            active={pathname === "/dashboard/admin/staff-training"}
+          />
+          <NavItem
             href="/dashboard/admin/narration"
             icon={Mail}
             label="Narration studio (temp)"
