@@ -396,3 +396,14 @@ model PlayData {
   data       Json
   updatedAt  DateTime @updatedAt
 }
+
+// One row each time a member of staff signs off the evacuation chair and ski sheet videos. Staff give
+// initials only; the admin reads the list (and downloads it) at /dashboard/admin/staff-training.
+model StaffSignoff {
+  id       String   @id @default(cuid())
+  course   String
+  initials String
+  signedAt DateTime @default(now())
+
+  @@index([signedAt])
+}
