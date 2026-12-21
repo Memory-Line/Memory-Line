@@ -1,6 +1,7 @@
 import { prisma } from "@/lib/prisma";
 import { STAFF_TRAINING } from "@/lib/staffTraining";
 import StaffLink from "./StaffLink";
+import RemoveRow from "./RemoveRow";
 
 export const metadata = { title: "Staff sign-off report (admin) | Activity Central" };
 export const dynamic = "force-dynamic";
@@ -28,12 +29,12 @@ export default async function StaffTrainingReport() {
       </div>
       <div className="rounded-xl bg-card border border-line mt-2 overflow-hidden">
         <table className="w-full text-sm">
-          <thead><tr className="text-left text-clay border-b border-line"><th className="p-2.5">Initials</th><th className="p-2.5">Date</th><th className="p-2.5">Time</th></tr></thead>
+          <thead><tr className="text-left text-clay border-b border-line"><th className="p-2.5">Initials</th><th className="p-2.5">Date</th><th className="p-2.5">Time</th><th className="p-2.5"></th></tr></thead>
           <tbody>
             {rows.map((r) => { const f = fmt(r.signedAt); return (
-              <tr key={r.id} className="border-b border-line last:border-0"><td className="p-2.5 font-semibold tracking-wider">{r.initials}</td><td className="p-2.5">{f.date}</td><td className="p-2.5">{f.time}</td></tr>
+              <tr key={r.id} className="border-b border-line last:border-0"><td className="p-2.5 font-semibold tracking-wider">{r.initials}</td><td className="p-2.5">{f.date}</td><td className="p-2.5">{f.time}</td><td className="p-2.5 text-right"><RemoveRow id={r.id} initials={r.initials} /></td></tr>
             ); })}
-            {rows.length === 0 && <tr><td className="p-3 text-clay" colSpan={3}>Nobody has signed yet.</td></tr>}
+            {rows.length === 0 && <tr><td className="p-3 text-clay" colSpan={4}>Nobody has signed yet.</td></tr>}
           </tbody>
         </table>
       </div>
