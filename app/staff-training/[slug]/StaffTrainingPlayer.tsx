@@ -28,7 +28,7 @@ function loadYouTube(): Promise<any> {
 
 // One video that cannot be skipped: the YouTube controls are hidden, a see-through layer stops clicks reaching
 // the video, any jump forward is undone, and it pauses if the person leaves the page.
-function LockedVideo({ video, unlocked, onDone }: { video: Video; unlocked: boolean; onDone: () => void }) {
+function LockedVideo({ video, unlocked, onDone, demo }: { video: Video; unlocked: boolean; onDone: () => void; demo?: boolean }) {
   const holder = useRef<HTMLDivElement>(null);
   const player = useRef<YTPlayer>(null);
   const furthest = useRef(0);
@@ -49,7 +49,7 @@ function LockedVideo({ video, unlocked, onDone }: { video: Video; unlocked: bool
         videoId: video.youtubeId,
         width: "100%",
         height: "100%",
-        playerVars: { controls: 0, disablekb: 1, fs: 0, rel: 0, modestbranding: 1, playsinline: 1, iv_load_policy: 3 },
+        playerVars: { controls: demo ? 1 : 0, disablekb: demo ? 0 : 1, fs: demo ? 1 : 0, rel: 0, modestbranding: 1, playsinline: 1, iv_load_policy: 3 },
         events: {
           onStateChange: (e: { data: number }) => {
             setPlaying(e.data === YT.PlayerState.PLAYING);
@@ -61,7 +61,7 @@ function LockedVideo({ video, unlocked, onDone }: { video: Video; unlocked: bool
       });
       timer = setInterval(() => {
         const p = player.current;
-        if (!p?.getCurrentTime || done.current) return;
+        if (!p?.getCurrentTime || done.current || demo) return;
         const t = p.getCurrentTime(), d = p.getDuration();
         if (t > furthest.current + 2) { p.seekTo(furthest.current, true); setNote("Skipping ahead isn't allowed."); return; }
         if (t > furthest.current) furthest.current = t;
@@ -75,7 +75,7 @@ function LockedVideo({ video, unlocked, onDone }: { video: Video; unlocked: bool
     document.addEventListener("visibilitychange", vis);
     window.addEventListener("blur", pause);
     return () => { gone = true; clearInterval(timer); document.removeEventListener("visibilitychange", vis); window.removeEventListener("blur", pause); player.current?.destroy?.(); };
-  }, [video.youtubeId, onDone]);
+  }, [video.youtubeId, onDone, demo]);
 
   const toggle = () => {
     const p = player.current;
@@ -89,22 +89,28 @@ function LockedVideo({ video, unlocked, onDone }: { video: Video; unlocked: bool
       <div className="font-semibold mb-2">{video.title}{finished && " ✓"}</div>
       <div className="relative w-full overflow-hidden rounded-lg bg-black" style={{ aspectRatio: "16 / 9" }}>
         <div ref={holder} className="absolute inset-0 [&_iframe]:w-full [&_iframe]:h-full" />
-        <div className="absolute inset-0" onClick={toggle} aria-hidden />
+        {!demo && <div className="absolute inset-0" onClick={toggle} aria-hidden />}
       </div>
       <div className="h-3 bg-[#e6e1d4] rounded-lg overflow-hidden mt-3"><div className="h-full bg-[#7bb08f] transition-all" style={{ width: `${pct}%` }} /></div>
       <div className="flex items-center justify-between mt-2 gap-3">
         <div className="text-sm text-[#5a564b]">
           {!unlocked ? "Watch the first video to unlock this one." : finished ? "Finished." : note || `Watched ${pct}%`}
         </div>
-        <button onClick={toggle} disabled={!unlocked || finished} className="rounded-lg bg-[#c9e6dd] px-4 py-2 font-semibold disabled:opacity-40">
-          {finished ? "Done" : playing ? "Pause" : "Play"}
-        </button>
+        {demo ? (
+          <button onClick={() => { if (!done.current) { done.current = true; setFinished(true); setPct(100); onDone(); } }} disabled={finished} className="rounded-lg bg-[#f1d2be] px-4 py-2 font-semibold disabled:opacity-40">
+            {finished ? "Done" : "Skip (demo only)"}
+          </button>
+        ) : (
+          <button onClick={toggle} disabled={!unlocked || finished} className="rounded-lg bg-[#c9e6dd] px-4 py-2 font-semibold disabled:opacity-40">
+            {finished ? "Done" : playing ? "Pause" : "Play"}
+          </button>
+        )}
       </div>
     </div>
   );
 }
 
-export default function StaffTrainingPlayer({ slug, videos }: { slug: string; videos: Video[] }) {
+export default function StaffTrainingPlayer({ slug, videos, demo }: { slug: string; videos: Video[]; demo?: boolean }) {
   const [doneCount, setDoneCount] = useState(0);
   const [checked, setChecked] = useState(false);
   const [initials, setInitials] = useState("");
@@ -119,6 +125,7 @@ export default function StaffTrainingPlayer({ slug, videos }: { slug: string; vi
 
   async function sign() {
     setSaving(true); setError("");
+    if (demo) { setSignedAt(new Date().toLocaleString("en-GB")); setSaving(false); return; }
     try {
       const r = await fetch("/api/staff-training/sign", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ slug, initials }) });
       const j = await r.json();
@@ -132,7 +139,7 @@ export default function StaffTrainingPlayer({ slug, videos }: { slug: string; vi
   return (
     <div>
       {videos.map((v, i) => (
-        <LockedVideo key={v.youtubeId + i} video={v} unlocked={i <= doneCount} onDone={callbacks.current[i]} />
+        <LockedVideo key={v.youtubeId + i} video={v} unlocked={demo || i <= doneCount} onDone={callbacks.current[i]} demo={demo} />
       ))}
       <div className={`rounded-xl bg-white border border-[#dcd6c8] p-4 ${allDone ? "" : "opacity-50 pointer-events-none"}`}>
         <h2 className="font-serif text-xl mb-2">Sign-off</h2>
@@ -152,7 +159,7 @@ export default function StaffTrainingPlayer({ slug, videos }: { slug: string; vi
           {saving ? "Saving…" : "Sign"}
         </button>
         {error && <div className="mt-3 text-red-700 text-sm">{error}</div>}
-        {signedAt && <div className="mt-3 rounded-lg bg-[#d8e7cb] p-3 font-semibold">Signed: {initials} on {signedAt}. Thank you.</div>}
+        {signedAt && <div className="mt-3 rounded-lg bg-[#d8e7cb] p-3 font-semibold">Signed: {initials} on {signedAt}. Thank you.{demo && " (Demo only: nothing was saved.)"}</div>}
       </div>
     </div>
   );

@@ -25,7 +25,10 @@ export default async function StaffTrainingReport() {
       </div>
       <div className="flex items-center justify-between mt-4">
         <div className="text-sm">{rows.length} signed</div>
-        <a href="/api/admin/staff-training" className="rounded-lg bg-[#c9e6dd] px-3 py-2 text-sm font-semibold">Download spreadsheet</a>
+        <div className="flex gap-2">
+          <a href="/dashboard/admin/staff-training/demo" target="_blank" rel="noreferrer" className="rounded-lg bg-[#f1d2be] px-3 py-2 text-sm font-semibold">Demo (no restrictions)</a>
+          <a href="/api/admin/staff-training" className="rounded-lg bg-[#c9e6dd] px-3 py-2 text-sm font-semibold">Download spreadsheet</a>
+        </div>
       </div>
       <div className="rounded-xl bg-card border border-line mt-2 overflow-hidden">
         <table className="w-full text-sm">
