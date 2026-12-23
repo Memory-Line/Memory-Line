@@ -1,12 +1,13 @@
 import { redirect } from "next/navigation";
 import { prisma } from "@/lib/prisma";
 import { applyRetention, canSetUpCareHome, careContext, careReady, londonDate, londonTime, open, residentList } from "@/lib/care";
+import { recentlyDone } from "@/lib/careDone";
 import { CareManager, CareSetup } from "./CareManager";
 
 export const metadata = { title: "Care home | Activity Central" };
 export const dynamic = "force-dynamic";
 
-export default async function CarePage() {
+export default async function CarePage({ searchParams }: { searchParams?: { tab?: string } }) {
   const care = await careContext();
   if (!care && !(await canSetUpCareHome())) redirect("/dashboard");
   if (!careReady()) return <div className="rounded-xl bg-card border border-line p-4">The activity log is not set up yet: the encryption key (CARE_DATA_KEY) is missing.</div>;
@@ -29,6 +30,8 @@ export default async function CarePage() {
   return (
     <CareManager
       manager={manager}
+      initialTab={searchParams?.tab === "log" || (manager && searchParams?.tab === "staff") ? searchParams!.tab! : ""}
+      done={await recentlyDone(care.home.id, care.home.ownerId)}
       signedInAs={care.name}
       residents={residents}
       home={{ name: care.home.name, joinCode: manager ? care.home.joinCode : "", retentionMonths: care.home.retentionMonths, retentionAction: care.home.retentionAction }}

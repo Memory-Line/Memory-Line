@@ -237,7 +237,7 @@ export default async function PlayPage({ params }: { params: { id: string } }) {
           <GameFrame>
             <div className="[&>*]:mx-auto">{player}</div>
           </GameFrame>
-          {care && <LogActivity activityName={`${template.category}: ${displayTitle(template)}`} residents={await residentList(care.home.id)} />}
+          {care && <LogActivity activityName={`${template.category}: ${displayTitle(template)}`} templateId={template.id} residents={await residentList(care.home.id)} />}
         </>
       ) : (
         <p className="text-sm text-inkSoft rounded-xl p-4 bg-card border border-line">

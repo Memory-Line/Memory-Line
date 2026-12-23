@@ -1,10 +1,12 @@
+import { prisma } from "@/lib/prisma";
 import { getViewer } from "@/lib/viewer";
 
-// Shared files is a Premium feature. Making links and adding or replacing their
-// files needs Premium; listing, renaming and deleting stay open, so someone who
-// moves to Standard can still tidy up (and delete) what they made.
-export const SHARED_FILES_PREMIUM_MESSAGE = "Shared files is part of the Premium plan.";
+// Shared files belongs to the account holder (the admin of a home), on any plan. Care home staff can't use it.
+export const SHARED_FILES_PREMIUM_MESSAGE = "Shared files is only for the account admin.";
 
 export async function canShareFiles() {
-  return (await getViewer()).isPremium;
+  const { userId } = await getViewer();
+  if (!userId) return false;
+  const u = await prisma.user.findUnique({ where: { id: userId }, select: { accountType: true } });
+  return u?.accountType !== "staff";
 }

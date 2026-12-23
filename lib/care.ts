@@ -35,7 +35,7 @@ export type Care = {
   userId: string;
   role: "manager" | "staff";
   name: string; // the person's name (decrypted)
-  home: { id: string; name: string; joinCode: string; retentionMonths: number; retentionAction: string };
+  home: { id: string; ownerId: string; name: string; joinCode: string; retentionMonths: number; retentionAction: string };
 };
 
 // The signed-in person's care home and role, or null. The home always comes from the database, never from
@@ -54,9 +54,12 @@ export async function careContext(): Promise<Care | null> {
   }
 }
 
-// Care home accounts are switched on per account by the admin until the owner says otherwise.
+// Any paying account holder can set up a care home; staff accounts cannot.
 export async function canSetUpCareHome() {
-  return (await getViewer()).has("care-log");
+  const userId = (await getViewer()).userId;
+  if (!userId) return false;
+  const u = await prisma.user.findUnique({ where: { id: userId }, select: { accountType: true, subscriptionStatus: true } });
+  return !!u && u.accountType !== "staff" && ["active", "trialing", "free"].includes(u.subscriptionStatus);
 }
 
 // ---- Audit ----
@@ -103,13 +106,20 @@ export const newJoinCode = () => Array.from(randomBytes(10), (b) => "ABCDEFGHJKL
 export const londonDate = (d: Date) => d.toLocaleDateString("en-GB", { timeZone: "Europe/London" });
 export const londonTime = (d: Date) => d.toLocaleTimeString("en-GB", { timeZone: "Europe/London", hour: "2-digit", minute: "2-digit" });
 
-// The residents this home has logged before, for picking from. Names are only ever unscrambled on the server.
+// The home's residents, by room. Names are only ever unscrambled on the server. The first time, anyone already
+// named in the log is added so their history is not lost.
 export async function residentList(careHomeId: string) {
-  const rows = await prisma.activityRecord.findMany({ where: { careHomeId, archivedAt: null }, select: { resident: true, room: true }, orderBy: { occurredAt: "desc" }, take: 1000 });
-  const seen = new Map<string, { name: string; room: string }>();
-  for (const r of rows) {
-    const name = open(r.resident), room = open(r.room), k = `${name}|${room}`.toLowerCase();
-    if (!seen.has(k)) seen.set(k, { name, room });
+  if ((await prisma.careResident.count({ where: { careHomeId } })) === 0) {
+    const old = await prisma.activityRecord.findMany({ where: { careHomeId, archivedAt: null }, select: { resident: true, room: true }, take: 1000 });
+    const seen = new Map<string, { name: string; room: string }>();
+    for (const r of old) {
+      const name = open(r.resident), room = open(r.room);
+      seen.set(`${name}|${room}`.toLowerCase(), { name, room });
+    }
+    if (seen.size) await prisma.careResident.createMany({ data: Array.from(seen.values()).map((r) => ({ careHomeId, name: seal(r.name), room: seal(r.room) })) });
   }
-  return Array.from(seen.values()).sort((a, b) => a.name.localeCompare(b.name));
+  const rows = await prisma.careResident.findMany({ where: { careHomeId, removedAt: null } });
+  return rows
+    .map((r) => ({ id: r.id, name: open(r.name), room: open(r.room) }))
+    .sort((a, b) => a.room.localeCompare(b.room, "en", { numeric: true }) || a.name.localeCompare(b.name));
 }

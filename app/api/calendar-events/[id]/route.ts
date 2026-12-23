@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { getServerSession } from "next-auth";
 import { authOptions } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
+import { calendarOwnerId } from "@/lib/calendarOwner";
 import { withErrors } from "@/lib/apiHandler";
 
 async function loadOwnedEvent(id: string, userId: string) {
@@ -16,7 +17,7 @@ async function PATCH_(req: Request, { params }: { params: { id: string } }) {
     return NextResponse.json({ error: "Not signed in" }, { status: 401 });
   }
 
-  const existing = await loadOwnedEvent(params.id, session.user.id);
+  const existing = await loadOwnedEvent(params.id, await calendarOwnerId(session.user.id));
   if (!existing) {
     return NextResponse.json({ error: "Event not found" }, { status: 404 });
   }
@@ -51,7 +52,7 @@ async function DELETE_(_req: Request, { params }: { params: { id: string } }) {
     return NextResponse.json({ error: "Not signed in" }, { status: 401 });
   }
 
-  const existing = await loadOwnedEvent(params.id, session.user.id);
+  const existing = await loadOwnedEvent(params.id, await calendarOwnerId(session.user.id));
   if (!existing) {
     return NextResponse.json({ error: "Event not found" }, { status: 404 });
   }

@@ -2,7 +2,7 @@
 
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
-import LogActivity from "@/components/LogActivity";
+import { LogButtons, type Done, type Resident } from "@/components/LogActivity";
 
 const input = "w-full rounded-lg border border-line bg-white px-3 py-2 text-sm";
 const button = "rounded-lg px-3 py-2 text-sm font-semibold disabled:opacity-40";
@@ -37,7 +37,9 @@ type Rec = { id: string; activityName: string; occurredAt: string; when: string;
 type Props = {
   manager: boolean;
   signedInAs: string;
-  residents: { name: string; room: string }[];
+  residents: Resident[];
+  done: Done[];
+  initialTab: string;
   home: { name: string; joinCode: string; retentionMonths: number; retentionAction: string };
   members: { id: string; name: string; email: string; status: string }[];
   records: Rec[];
@@ -47,9 +49,9 @@ type Props = {
 // datetime-local wants local time without a zone.
 const local = (iso: string) => { const d = new Date(iso); d.setMinutes(d.getMinutes() - d.getTimezoneOffset()); return d.toISOString().slice(0, 16); };
 
-export function CareManager({ manager, signedInAs, residents, home, members, records, audit }: Props) {
+export function CareManager({ manager, signedInAs, residents, done, initialTab, home, members, records, audit }: Props) {
   const router = useRouter();
-  const [tab, setTab] = useState("");
+  const [tab, setTab] = useState(initialTab);
   const [who, setWho] = useState(-1);
   const [invite, setInvite] = useState("");
   const [search, setSearch] = useState("");
@@ -92,7 +94,7 @@ export function CareManager({ manager, signedInAs, residents, home, members, rec
         <button onClick={() => setTab("")} className="text-sm underline">← Back</button>
       )}
 
-      {tab === "add" && <LogActivity activityName="" always residents={residents} onClose={() => setTab("")} onSaved={() => router.refresh()} />}
+      {tab === "add" && <LogButtons residents={residents} done={done} onSaved={() => router.refresh()} />}
 
       {tab === "log" && (
         <>
@@ -113,17 +115,14 @@ export function CareManager({ manager, signedInAs, residents, home, members, rec
           {manager && edit && (
             <form className={`${card} space-y-2`} onSubmit={async (e) => {
               e.preventDefault();
-              const { id, activityName, occurredAt, resident, room, participation, note } = edit;
-              if (await run(`/api/care/records/${id}`, "PATCH", { activityName, occurredAt, resident, room, participation, note })) setEdit(null);
+              const { id, activityName, occurredAt, resident, room, note } = edit;
+              if (await run(`/api/care/records/${id}`, "PATCH", { activityName, occurredAt, resident, room, note })) setEdit(null);
             }}>
               <div className="font-semibold text-sm">Edit record</div>
               <input className={input} required value={edit.activityName} onChange={(e) => setEdit({ ...edit, activityName: e.target.value })} />
               <input className={input} type="datetime-local" required value={local(edit.occurredAt)} onChange={(e) => e.target.value && setEdit({ ...edit, occurredAt: new Date(e.target.value).toISOString() })} />
               <input className={input} required value={edit.resident} onChange={(e) => setEdit({ ...edit, resident: e.target.value })} />
               <input className={input} required value={edit.room} onChange={(e) => setEdit({ ...edit, room: e.target.value })} />
-              <select className={input} value={edit.participation} onChange={(e) => setEdit({ ...edit, participation: e.target.value })}>
-                {Object.entries(TOOK_PART).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
-              </select>
               <div className="text-xs font-semibold">Activities only. Please don&apos;t write health or care details.</div>
               <textarea className={input} rows={2} maxLength={300} value={edit.note} onChange={(e) => setEdit({ ...edit, note: e.target.value })} />
               <div className="flex gap-2"><button className={`${button} bg-[#c9e6dd]`}>Save changes</button><button type="button" className="text-sm underline" onClick={() => setEdit(null)}>Cancel</button></div>
@@ -131,7 +130,7 @@ export function CareManager({ manager, signedInAs, residents, home, members, rec
           )}
           {shown.map((r) => (
             <div key={r.id} className={`${card} text-sm`}>
-              <div className="font-semibold">{r.resident}, room {r.room}: {TOOK_PART[r.participation]}</div>
+              <div className="font-semibold">{r.resident}, room {r.room}{TOOK_PART[r.participation] ? `: ${TOOK_PART[r.participation]}` : ""}</div>
               <div>{r.activityName}</div>
               <div className="text-clay">{r.when}, logged by {r.staff}</div>
               {r.note && <div className="mt-1">{r.note}</div>}
