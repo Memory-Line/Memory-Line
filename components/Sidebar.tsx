@@ -76,6 +76,7 @@ export default function Sidebar({
   isAdmin = false,
   professionalCalendar = false,
   questionnaires = false,
+  careHome = false,
 }: {
   categories?: { key: string; slug: string; icon?: string }[];
   isAdmin?: boolean;
@@ -83,6 +84,8 @@ export default function Sidebar({
   professionalCalendar?: boolean;
   // Only for accounts with the questionnaires feature switched on.
   questionnaires?: boolean;
+  // Care home managers and staff.
+  careHome?: boolean;
 }) {
   const pathname = usePathname();
   // Phones: the menu is hidden behind a Menu button and slides in over the
@@ -130,6 +133,14 @@ export default function Sidebar({
           label="Shared files"
           active={pathname === "/dashboard/files"}
         />
+        {careHome && (
+          <NavItem
+            href="/dashboard/care"
+            icon={ClipboardList}
+            label="Care home"
+            active={!!pathname?.startsWith("/dashboard/care")}
+          />
+        )}
         {questionnaires && (
           <NavItem
             href="/dashboard/questionnaires"

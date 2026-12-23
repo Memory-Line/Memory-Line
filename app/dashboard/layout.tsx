@@ -5,6 +5,8 @@ import { getCategories } from "@/lib/categories";
 import TopBar from "@/components/TopBar";
 import { DementiaProvider, DementiaToggle } from "@/components/EasyView";
 import { isTestBuild } from "@/lib/env";
+import { careContext } from "@/lib/care";
+import { prisma } from "@/lib/prisma";
 
 export default async function DashboardLayout({ children }: { children: React.ReactNode }) {
   const session = await getSession();
@@ -16,18 +18,20 @@ export default async function DashboardLayout({ children }: { children: React.Re
   // "free" = access given by the admin without a Stripe subscription.
   const activeStatuses = ["active", "trialing", "free"];
   if (!activeStatuses.includes(session.user.subscriptionStatus)) {
-    redirect("/pricing");
+    // Care home staff who are waiting for approval, or have been removed, are not sent to the price list.
+    const staff = await prisma.user.findUnique({ where: { id: (session.user as { id?: string }).id ?? "" }, select: { accountType: true } });
+    redirect(staff?.accountType === "staff" ? "/care/waiting" : "/pricing");
   }
 
   // The checks below used to run one after another (five separate database trips); now at once, and shared with the page.
-  const [viewer, siteCategories] = await Promise.all([getViewer(), getCategories()]);
+  const [viewer, siteCategories, care] = await Promise.all([getViewer(), getCategories(), careContext()]);
   const professionalCalendar = viewer.ownFeatures.includes("professional-calendar");
   const questionnaires = viewer.ownFeatures.includes("questionnaires");
   const categories = siteCategories.map((c) => ({ key: c.key, slug: c.slug, icon: c.icon }));
 
   return (
     <DementiaProvider initial={viewer.dementiaFriendly} className="flex flex-col md:flex-row min-h-screen bg-bg">
-      <Sidebar categories={categories} isAdmin={viewer.isAdmin} professionalCalendar={professionalCalendar} questionnaires={questionnaires} />
+      <Sidebar categories={categories} isAdmin={viewer.isAdmin} professionalCalendar={professionalCalendar} questionnaires={questionnaires} careHome={!!care || viewer.has("care-log")} />
       <div className="flex-1 min-w-0">
         <TopBar
           userName={session.user.name ?? session.user.email ?? "there"}

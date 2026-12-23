@@ -420,3 +420,99 @@ model StaffTraining {
   videos    Json     // [{ title, youtubeId }]
   createdAt DateTime @default(now())
 }
+
+// ---- Care home activity log (lib/care.ts) ----
+// Activities only, never health or care details. Names of staff and residents, room numbers and notes are stored
+// encrypted (AES-256-GCM with the CARE_DATA_KEY setting). Every row belongs to one care home.
+
+model CareHome {
+  id              String   @id @default(cuid())
+  ownerId         String   @unique // the manager's account
+  name            String
+  managerName     String   // encrypted
+  joinCode        String   @unique
+  retentionMonths Int      @default(0) // 0 = keep
+  retentionAction String   @default("archive") // archive | delete
+  createdAt       DateTime @default(now())
+
+  members   CareMember[]
+  records   ActivityRecord[]
+  trainings CareTraining[]
+  signoffs  CareSignoff[]
+  audit     CareAudit[]
+}
+
+model CareMember {
+  id         String    @id @default(cuid())
+  careHomeId String
+  careHome   CareHome  @relation(fields: [careHomeId], references: [id], onDelete: Cascade)
+  userId     String    @unique
+  name       String    // encrypted
+  status     String    @default("pending") // pending | active | removed
+  joinedAt   DateTime  @default(now())
+  approvedAt DateTime?
+  removedAt  DateTime?
+
+  @@index([careHomeId])
+}
+
+model ActivityRecord {
+  id            String    @id @default(cuid())
+  careHomeId    String
+  careHome      CareHome  @relation(fields: [careHomeId], references: [id], onDelete: Cascade)
+  activityName  String
+  occurredAt    DateTime
+  resident      String    // encrypted
+  room          String    // encrypted
+  participation String    // joined | watched | declined
+  note          String    // encrypted
+  staffUserId   String
+  staffName     String    // encrypted
+  archivedAt    DateTime?
+  createdAt     DateTime  @default(now())
+
+  @@index([careHomeId, occurredAt])
+}
+
+model CareTraining {
+  id         String    @id @default(cuid())
+  careHomeId String
+  careHome   CareHome  @relation(fields: [careHomeId], references: [id], onDelete: Cascade)
+  title      String
+  youtubeId  String?
+  fileName   String?
+  fileType   String?
+  fileData   Bytes?    // encrypted
+  createdAt  DateTime  @default(now())
+  removedAt  DateTime?
+
+  @@index([careHomeId])
+}
+
+model CareSignoff {
+  id            String   @id @default(cuid())
+  careHomeId    String
+  careHome      CareHome @relation(fields: [careHomeId], references: [id], onDelete: Cascade)
+  trainingId    String
+  trainingTitle String
+  userId        String
+  staffName     String   // encrypted
+  signedAt      DateTime @default(now())
+
+  @@unique([trainingId, userId])
+  @@index([careHomeId])
+}
+
+model CareAudit {
+  id          String   @id @default(cuid())
+  careHomeId  String
+  careHome    CareHome @relation(fields: [careHomeId], references: [id], onDelete: Cascade)
+  actorUserId String?
+  actorName   String   // encrypted
+  action      String
+  what        String
+  recordId    String?
+  at          DateTime @default(now())
+
+  @@index([careHomeId, at])
+}

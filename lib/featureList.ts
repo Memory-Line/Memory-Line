@@ -15,6 +15,11 @@ export const FEATURES = [
     description: "A Completed button on every activity, with progress for each category",
   },
   {
+    key: "care-log",
+    label: "Care home activity log",
+    description: "Staff logins, activity records and staff training for a care home",
+  },
+  {
     key: "questionnaires",
     label: "Questionnaires",
     description: "Online questionnaires with a link and QR code; answers are emailed to the home",
