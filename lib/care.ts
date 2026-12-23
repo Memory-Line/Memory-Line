@@ -102,3 +102,14 @@ export const newJoinCode = () => Array.from(randomBytes(10), (b) => "ABCDEFGHJKL
 
 export const londonDate = (d: Date) => d.toLocaleDateString("en-GB", { timeZone: "Europe/London" });
 export const londonTime = (d: Date) => d.toLocaleTimeString("en-GB", { timeZone: "Europe/London", hour: "2-digit", minute: "2-digit" });
+
+// The residents this home has logged before, for picking from. Names are only ever unscrambled on the server.
+export async function residentList(careHomeId: string) {
+  const rows = await prisma.activityRecord.findMany({ where: { careHomeId, archivedAt: null }, select: { resident: true, room: true }, orderBy: { occurredAt: "desc" }, take: 1000 });
+  const seen = new Map<string, { name: string; room: string }>();
+  for (const r of rows) {
+    const name = open(r.resident), room = open(r.room), k = `${name}|${room}`.toLowerCase();
+    if (!seen.has(k)) seen.set(k, { name, room });
+  }
+  return Array.from(seen.values()).sort((a, b) => a.name.localeCompare(b.name));
+}
