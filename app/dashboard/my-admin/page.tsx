@@ -41,7 +41,7 @@ export default async function MyAdminPage() {
         )}
       </div>
       <div className="grid grid-cols-2 md:grid-cols-3 gap-3 mt-4">
-        <Box href="/dashboard/staff" label="Staff" icon={Contact} color="#3E7CAA" tint="#D7E4EF" />
+        <Box href="/dashboard/care?tab=staff" label="Staff" icon={Contact} color="#3E7CAA" tint="#D7E4EF" />
         <Box href="/dashboard/files" label="Shared files" icon={FileText} color="#6B7D99" tint="#E1E5EC" />
         {care?.role === "manager" && <Box href="/dashboard/care" label="Records, settings and history" icon={ClipboardList} color="#A6822C" tint="#F1E4C4" />}
         <Box href="/dashboard/account" label="My account" icon={UserCircle} color="#B05F6C" tint="#F1DEDE" />

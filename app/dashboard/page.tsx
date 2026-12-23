@@ -103,7 +103,7 @@ export default async function DashboardHome({ searchParams }: { searchParams?: {
         <Box big className="col-span-6 sm:col-span-3" href="/dashboard/activities" label="Activities" icon={Puzzle} color="#C97B5A" tint="#EFDCCB" />
         <Box big className="col-span-6 sm:col-span-3" href="/dashboard/residents" label="Residents" icon={Users} color="#2F7A63" tint="#D6EBE3" />
         <Box className={`col-span-6 ${staff ? "" : "sm:col-span-4"} sm:!min-h-[104px]`} href="/dashboard/training" label="Training" icon={GraduationCap} color="#8B6FB0" tint="#E5DEEF" />
-        {!staff && <Box className="col-span-6 sm:col-span-2" href="/dashboard/staff" label="Staff" icon={Contact} color="#3E7CAA" tint="#D7E4EF" />}
+        {!staff && <Box className="col-span-6 sm:col-span-2" href="/dashboard/care?tab=staff" label="Staff" icon={Contact} color="#3E7CAA" tint="#D7E4EF" />}
         <Box className={`col-span-3 ${staff ? "" : "sm:col-span-2"}`} href="/dashboard/communication" label="Communication" icon={MessagesSquare} color="#5A8A44" tint="#DCEAD5" />
         <Box className={`col-span-3 ${staff ? "" : "sm:col-span-2"}`} href="/calendar" label="Events / Calendar" icon={CalendarDays} color="#A6822C" tint="#F1E4C4" />
         {!staff && <Box className="col-span-6 sm:col-span-2" href="/dashboard/my-admin" label="Admin" icon={Settings} color="#B05F6C" tint="#F1DEDE" />}

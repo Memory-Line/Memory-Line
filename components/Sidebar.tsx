@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import Image from "next/image";
-import { usePathname } from "next/navigation";
+import { usePathname, useSearchParams } from "next/navigation";
 import { useEffect, useState } from "react";
 import {
   LayoutDashboard, Puzzle, Users, MessagesSquare, GraduationCap, Contact, Hash,
@@ -76,7 +76,7 @@ const MAIN = [
   { href: "/dashboard/communication", label: "Communication", text: "Communication boards and BSL tools", icon: MessagesSquare, tint: "#d8e7cb", match: ["/dashboard/communication", "/dashboard/communication-cards", "/dashboard/bsl-tools"] },
   { href: "/calendar", label: "Events / Calendar", text: "Calendar and special occasions", icon: Calendar, tint: "#f2e2b8", match: ["/calendar"] },
   { href: "/dashboard/training", label: "Training", text: "Sign-off, training matrix, due alerts", icon: GraduationCap, tint: "#dfd5ec", match: ["/dashboard/training", "/dashboard/care/training"] },
-  { href: "/dashboard/staff", label: "Staff", text: "Add, approve and remove staff", icon: Contact, tint: "#cfe3f2", match: ["/dashboard/staff"], adminOnly: true },
+  { href: "/dashboard/care?tab=staff", label: "Staff", text: "Add, approve and remove staff", icon: Contact, tint: "#cfe3f2", match: ["/dashboard/staff"], adminOnly: true },
   { href: "/dashboard/my-admin", label: "Admin", text: "Subscription and shared files", icon: Settings2, tint: "#f2d6da", match: ["/dashboard/my-admin", "/dashboard/files", "/dashboard/care"], adminOnly: true },
 ];
 
@@ -95,6 +95,9 @@ export default function Sidebar({
   isStaff?: boolean;
 }) {
   const pathname = usePathname();
+  const tab = useSearchParams().get("tab");
+  // The staff screen lives inside the care page, so light up Staff rather than Admin.
+  const here = pathname === "/dashboard/care" && tab === "staff" ? "/dashboard/staff" : pathname;
   // Phones: the menu is hidden behind a Menu button and slides in over the
   // page; it closes again when a page is chosen.
   const [open, setOpen] = useState(false);
@@ -109,7 +112,7 @@ export default function Sidebar({
 
       <div className="space-y-2">
         {MAIN.filter((i) => !(isStaff && i.adminOnly)).map((i) => {
-          const active = i.match.some((m) => (m === "/dashboard" ? pathname === m : pathname === m || pathname.startsWith(`${m}/`)));
+          const active = i.match.some((m) => (m === "/dashboard" ? here === m : here === m || here.startsWith(`${m}/`)));
           return (
             <Link
               key={i.href}

@@ -29,6 +29,7 @@ export default async function CarePage({ searchParams }: { searchParams?: { tab?
 
   return (
     <CareManager
+      key={searchParams?.tab ?? ""}
       manager={manager}
       initialTab={searchParams?.tab === "log" || (manager && searchParams?.tab === "staff") ? searchParams!.tab! : ""}
       done={await recentlyDone(care.home.id, care.home.ownerId)}
