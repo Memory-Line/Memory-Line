@@ -4,6 +4,7 @@ import { cookies } from "next/headers";
 import { authOptions } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import type { FeatureKey } from "@/lib/featureList";
+import { staffAccess } from "@/lib/careAccess";
 
 // The name of the cookie an admin uses to preview the site as Standard or
 // Premium (set via POST /api/admin/preview-plan). Only ever reads for an
@@ -29,10 +30,12 @@ export const getViewer = cache(async () => {
   const isAdmin =
     !!session?.user?.email && !!adminEmail && session.user.email.toLowerCase() === adminEmail;
   const user = userId
-    ? await prisma.user.findUnique({ where: { id: userId }, select: { features: true, plan: true, dementiaFriendly: true } })
+    ? await prisma.user.findUnique({ where: { id: userId }, select: { features: true, plan: true, dementiaFriendly: true, accountType: true } })
     : null;
   const features = new Set(user?.features ?? []);
-  const plan = user?.plan === "standard" ? "standard" : "premium";
+  // Care home staff accounts get their manager's plan while approved.
+  const staff = userId && user?.accountType === "staff" ? await staffAccess(userId) : null;
+  const plan = (staff?.plan ?? user?.plan) === "standard" ? "standard" : "premium";
 
   let previewPlan: "standard" | "premium" | null = null;
   if (isAdmin) {

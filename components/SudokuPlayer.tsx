@@ -74,6 +74,7 @@ export default function SudokuPlayer({
   }
 
   async function markCompleted() {
+    window.dispatchEvent(new Event("activity-finished"));
     if (!tracking || completed) return;
     try {
       const res = await fetch("/api/completions", {

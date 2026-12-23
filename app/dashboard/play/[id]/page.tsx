@@ -28,6 +28,8 @@ import ColouringPlayer from "@/components/ColouringPlayer";
 import MatchingPairsPlayer from "@/components/MatchingPairsPlayer";
 import SpotDifferencePlayer from "@/components/SpotDifferencePlayer";
 import { GameFrame } from "@/components/EasyView";
+import LogActivity from "@/components/LogActivity";
+import { careContext } from "@/lib/care";
 import { occasionBySlug } from "@/lib/occasions";
 import { OCCASION_COLOURING_FRAME, OCCASION_MATCHING_PICTURES } from "@/lib/occasionPlay";
 
@@ -40,7 +42,7 @@ export default async function PlayPage({ params }: { params: { id: string } }) {
   if (!template) notFound();
 
   // Everything below that doesn't depend on the other lookups runs at the same time.
-  const [viewer, categories, siblings] = await Promise.all([
+  const [viewer, categories, siblings, care] = await Promise.all([
     getViewer(),
     getCategories(),
     // Previous/next within the same shelf (same category, sub-category,
@@ -56,6 +58,7 @@ export default async function PlayPage({ params }: { params: { id: string } }) {
       },
       select: { id: true, fileName: true },
     }),
+    careContext(),
   ]);
   const tracking = viewer.has("completion-tracking");
   const completed =
@@ -234,6 +237,7 @@ export default async function PlayPage({ params }: { params: { id: string } }) {
           <GameFrame>
             <div className="[&>*]:mx-auto">{player}</div>
           </GameFrame>
+          {care && <LogActivity activityName={`${template.category}: ${displayTitle(template)}`} />}
         </>
       ) : (
         <p className="text-sm text-inkSoft rounded-xl p-4 bg-card border border-line">

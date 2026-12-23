@@ -444,6 +444,7 @@ export default function ColouringPlayer({
   }
 
   async function markCompleted() {
+    window.dispatchEvent(new Event("activity-finished"));
     setFinished(true);
     if (!tracking || completed) return;
     try {

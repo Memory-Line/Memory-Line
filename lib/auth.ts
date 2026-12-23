@@ -2,6 +2,7 @@ import { NextAuthOptions } from "next-auth";
 import CredentialsProvider from "next-auth/providers/credentials";
 import bcrypt from "bcryptjs";
 import { prisma } from "@/lib/prisma";
+import { staffAccess } from "@/lib/careAccess";
 
 // The last subscription details read for each account, kept briefly on each copy of the site.
 const STATUS_CACHE_MS = 30_000;
@@ -19,6 +20,12 @@ async function readAccount(id: string): Promise<{ subscriptionStatus: string; su
     const row = await prisma.user.findUnique({ where: { id }, select: { subscriptionStatus: true, subscriptionRenewsAt: true } });
     return row ? { ...row, passwordChangedAt: null } : null;
   }
+}
+
+// Approved care home staff have no subscription of their own: they use their manager's while approved.
+async function statusFor(id: string, own: string) {
+  if (["active", "trialing", "free"].includes(own)) return own;
+  return (await staffAccess(id)) ? "active" : own;
 }
 
 // True when the password was changed after this login was made (token.iat is in seconds).
@@ -54,7 +61,7 @@ export const authOptions: NextAuthOptions = {
           id: user.id,
           email: user.email,
           name: user.name ?? undefined,
-          subscriptionStatus: user.subscriptionStatus,
+          subscriptionStatus: await statusFor(user.id, user.subscriptionStatus),
           subscriptionRenewsAt: user.subscriptionRenewsAt?.toISOString() ?? null,
         } as any;
       },
@@ -64,6 +71,8 @@ export const authOptions: NextAuthOptions = {
     async jwt({ token, user }) {
       if (user) {
         token.userId = user.id;
+        // A fresh sign-in forgets what was remembered before (for example, staff approved a moment ago).
+        STATUS_CACHE.delete(user.id);
         // Just signed in: the details were read a moment ago, no need to read them again.
         token.subscriptionStatus = (user as any).subscriptionStatus ?? "inactive";
         token.subscriptionRenewsAt = (user as any).subscriptionRenewsAt ?? null;
@@ -82,7 +91,7 @@ export const authOptions: NextAuthOptions = {
           return token;
         }
         const dbUser = await readAccount(id);
-        token.subscriptionStatus = dbUser?.subscriptionStatus ?? "inactive";
+        token.subscriptionStatus = await statusFor(id, dbUser?.subscriptionStatus ?? "inactive");
         token.subscriptionRenewsAt = dbUser?.subscriptionRenewsAt?.toISOString() ?? null;
         const changedAt = dbUser?.passwordChangedAt?.getTime() ?? null;
         token.revoked = signedInBeforePasswordChange(token.iat, changedAt);

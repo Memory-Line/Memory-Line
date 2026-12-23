@@ -28,7 +28,7 @@ function loadYouTube(): Promise<any> {
 
 // One video that cannot be skipped: the YouTube controls are hidden, a see-through layer stops clicks reaching
 // the video, any jump forward is undone, and it pauses if the person leaves the page.
-function LockedVideo({ video, unlocked, onDone, demo }: { video: Video; unlocked: boolean; onDone: () => void; demo?: boolean }) {
+export function LockedVideo({ video, unlocked, onDone, demo }: { video: Video; unlocked: boolean; onDone: () => void; demo?: boolean }) {
   const holder = useRef<HTMLDivElement>(null);
   const player = useRef<YTPlayer>(null);
   const furthest = useRef(0);
