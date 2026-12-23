@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { PARTICIPATION, audit, careContext, careRoute, londonDate, londonTime, no, open } from "@/lib/care";
 import { toCsv, toPdf } from "@/lib/careExport";
+import { inDates } from "@/lib/training";
 
 export const dynamic = "force-dynamic";
 
@@ -16,9 +17,10 @@ async function GET_(req: Request) {
   let head: string[], rows: string[][], widths: number[];
   if (type === "activity") {
     const records = await prisma.activityRecord.findMany({ where: { careHomeId: care.home.id }, orderBy: { occurredAt: "asc" } });
+    const from = q.get("from") ?? "", to = q.get("to") ?? "";
     head = ["Date", "Time", "Activity", "Resident", "Room", "Took part", "Note", "Staff", "Archived"];
     widths = [56, 34, 140, 100, 40, 54, 214, 94, 50];
-    rows = records.map((r) => [
+    rows = records.filter((r) => inDates(londonDate(r.occurredAt), from, to)).map((r) => [
       londonDate(r.occurredAt), londonTime(r.occurredAt), r.activityName, open(r.resident), open(r.room),
       PARTICIPATION[r.participation as keyof typeof PARTICIPATION] ?? r.participation, open(r.note), open(r.staffName), r.archivedAt ? "Yes" : "",
     ]);

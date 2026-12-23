@@ -3,6 +3,7 @@
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { LogButtons, type Done, type Resident } from "@/components/LogActivity";
+import { inDates } from "@/lib/training";
 
 const input = "w-full rounded-lg border border-line bg-white px-3 py-2 text-sm";
 const button = "rounded-lg px-3 py-2 text-sm font-semibold disabled:opacity-40";
@@ -55,6 +56,8 @@ export function CareManager({ manager, signedInAs, residents, done, initialTab, 
   const [who, setWho] = useState(-1);
   const [invite, setInvite] = useState("");
   const [search, setSearch] = useState("");
+  const [from, setFrom] = useState("");
+  const [to, setTo] = useState("");
   const [archived, setArchived] = useState(false);
   const [edit, setEdit] = useState<Rec | null>(null);
   const [months, setMonths] = useState(home.retentionMonths);
@@ -68,7 +71,7 @@ export function CareManager({ manager, signedInAs, residents, done, initialTab, 
     return ok;
   };
   const person = residents[who];
-  const shown = records.filter((r) => r.archived === archived && (!person || (r.resident === person.name && r.room === person.room)) && `${r.resident} ${r.room} ${r.activityName} ${r.staff}`.toLowerCase().includes(search.toLowerCase()));
+  const shown = records.filter((r) => r.archived === archived && inDates(r.when, from, to) && (!person || (r.resident === person.name && r.room === person.room)) && `${r.resident} ${r.room} ${r.activityName} ${r.staff}`.toLowerCase().includes(search.toLowerCase()));
   const waiting = members.filter((m) => m.status === "pending").length;
   const boxes: [string, string, string][] = [["add", "Log an activity", "#c9e6dd"], ["log", "Activity log", "#cfe3f2"]];
   const managerBoxes: [string, string, string][] = [["staff", waiting ? `Staff (${waiting} waiting)` : "Staff", "#dfd5ec"], ["settings", "Settings and history", "#f2e2b8"]];
@@ -104,12 +107,14 @@ export function CareManager({ manager, signedInAs, residents, done, initialTab, 
               {residents.map((r, i) => <option key={i} value={i}>{r.name}, room {r.room}</option>)}
             </select>
             <input className={`${input} max-w-xs`} placeholder="Search" value={search} onChange={(e) => setSearch(e.target.value)} />
+            <label className="text-sm flex items-center gap-2">From<input type="date" className={`${input} !w-auto`} value={from} onChange={(e) => setFrom(e.target.value)} /></label>
+            <label className="text-sm flex items-center gap-2">To<input type="date" className={`${input} !w-auto`} value={to} onChange={(e) => setTo(e.target.value)} /></label>
             {manager && <label className="text-sm flex items-center gap-2"><input type="checkbox" checked={archived} onChange={(e) => setArchived(e.target.checked)} />Show archived</label>}
           </div>
           {manager && (
             <div className="flex gap-2">
-              <a className={`${button} bg-[#c9e6dd]`} href="/api/care/export?type=activity&format=csv">Download CSV</a>
-              <a className={`${button} bg-[#f1d2be]`} href="/api/care/export?type=activity&format=pdf">Download PDF</a>
+              <a className={`${button} bg-[#c9e6dd]`} href={`/api/care/export?type=activity&format=csv&from=${from}&to=${to}`}>Download CSV</a>
+              <a className={`${button} bg-[#f1d2be]`} href={`/api/care/export?type=activity&format=pdf&from=${from}&to=${to}`}>Download PDF</a>
             </div>
           )}
           {manager && edit && (
