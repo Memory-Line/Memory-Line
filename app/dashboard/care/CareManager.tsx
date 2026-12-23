@@ -160,6 +160,7 @@ export function CareManager({ manager, signedInAs, residents, done, initialTab, 
             <div className="break-all select-all text-clay">{invite}</div>
             <div className="flex gap-2 mt-2">
               <button className={`${button} bg-[#c9e6dd]`} onClick={() => navigator.clipboard.writeText(invite)}>Copy invite link</button>
+              <a className={`${button} bg-[#cfe3f2]`} href={`mailto:?subject=${encodeURIComponent(`Join ${home.name} on Activity Central`)}&body=${encodeURIComponent(`Please open this link to join ${home.name} on Activity Central:\n\n${invite}\n\nEnter your name, email and a password of your own. You can log in once I have approved you.`)}`}>Email the link</a>
               <button className={`${button} border border-line`} onClick={() => run("/api/care/members", "POST", { action: "new-code" }, "Make a new code? The old code and link will stop working.")}>New code</button>
             </div>
           </div>
