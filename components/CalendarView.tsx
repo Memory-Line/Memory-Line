@@ -9,6 +9,7 @@ import { occasionsForYear } from "@/lib/ukCalendar";
 import MonthPrint from "@/components/MonthPrint";
 import { parseNoteLines, serialiseNoteLines, noteIsEmpty, type NoteLine } from "@/lib/noteLines";
 import RotaControl from "@/components/RotaControl";
+import { DayNoteButton, DayNotePad, useDayNotes } from "@/components/DayNotes";
 import { rotaLabelFor, type RotaConfig } from "@/lib/rota";
 
 
@@ -118,7 +119,10 @@ export default function CalendarView({
   dementiaFriendly = false,
   showOccasionLinks = false,
   startBlank = false,
+  dayNotes = false,
 }: {
+  // The day notepad is switched on for this account.
+  dayNotes?: boolean;
   // The account has removed the built-in holidays and celebrations.
   startBlank?: boolean;
   variant?: CalendarVariant;
@@ -359,6 +363,8 @@ export default function CalendarView({
 
   const month = { name: MONTH_NAMES[monthIndex] };
   const cells = getMonthGrid(year, monthIndex);
+  const notePad = useDayNotes(dayNotes && signedIn, variant, year, monthIndex);
+  const [noteDay, setNoteDay] = useState<number | null>(null);
   const daysInMonth = new Date(year, monthIndex + 1, 0).getDate();
 
   useEffect(() => {
@@ -858,6 +864,7 @@ export default function CalendarView({
               >
                 {day && (
                   <>
+                    {dayNotes && signedIn && <DayNoteButton notes={notePad.forDay(day)} label={`${month.name} ${day}`} onClick={() => { setOpenDay(null); setNoteDay(day); }} />}
                     {/* Content can grow this wrapper (and the day box around it) taller when
                         a title wraps onto a second line — overflow stays visible so nothing
                         is clipped. The popover below is a sibling so it's never affected. */}
@@ -1264,6 +1271,17 @@ export default function CalendarView({
           <span>UK | {String(monthIndex + 1).padStart(2, "0")} / 12</span>
         </div>
       </div>
+
+      {noteDay !== null && (
+        <DayNotePad
+          title={`Notes for ${noteDay} ${month.name} ${year}`}
+          notes={notePad.forDay(noteDay)}
+          onAdd={(text) => notePad.add(noteDay, text)}
+          onTick={notePad.tick}
+          onRemove={notePad.remove}
+          onClose={() => setNoteDay(null)}
+        />
+      )}
 
       {modal && (
         <div

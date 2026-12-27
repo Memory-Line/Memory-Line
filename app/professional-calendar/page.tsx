@@ -19,5 +19,5 @@ export default async function ProfessionalCalendarPage() {
   if (!(await userHasFeature(session.user.id, "professional-calendar"))) {
     redirect("/dashboard");
   }
-  return <CalendarView variant="professional" homeName={await getHomeName(session.user.id)} dementiaFriendly={(await getViewer()).dementiaFriendly} />;
+  return <CalendarView variant="professional" dayNotes={await userHasFeature(session.user.id, "day-notes")} homeName={await getHomeName(session.user.id)} dementiaFriendly={(await getViewer()).dementiaFriendly} />;
 }
