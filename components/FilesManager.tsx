@@ -26,6 +26,8 @@ export default function FilesManager() {
   const [proCalendar, setProCalendar] = useState(false);
   const [title, setTitle] = useState("");
   const [allowDownload, setAllowDownload] = useState(false);
+  const [calendarOnly, setCalendarOnly] = useState(false);
+  const [whichCalendar, setWhichCalendar] = useState("activity");
   const [drafts, setDrafts] = useState<Draft[]>([{ key: 1, name: "", files: [] }]);
   const nextKey = useRef(2);
   const [busy, setBusy] = useState<string | null>(null); // progress message while making a link
@@ -101,6 +103,17 @@ export default function FilesManager() {
     e.preventDefault();
     setError(null);
     if (!title.trim()) return setError("Give the link a title.");
+    if (calendarOnly) {
+      setBusy("Making your link...");
+      const made = await send("/api/shared-files", "POST", { title, calendar: whichCalendar });
+      setBusy(null);
+      if (!made?.file) return;
+      setLinks((prev) => [made.file, ...(prev ?? [])]);
+      setTitle("");
+      setCalendarOnly(false);
+      copy(made.file.token);
+      return;
+    }
     const several = drafts.length > 1;
     if (several && drafts.some((d) => !d.name.trim())) return setError("Give every section a name.");
     if (drafts.some((d) => d.files.length === 0)) return setError("Choose at least one file for every section.");
@@ -343,7 +356,20 @@ export default function FilesManager() {
           <input id="file-title" className={field} value={title} onChange={(e) => setTitle(e.target.value)} maxLength={100} placeholder="e.g. Information for families" />
         </div>
 
-        <div>
+        <label className="flex items-center gap-2 text-sm font-semibold cursor-pointer">
+          <input type="checkbox" checked={calendarOnly} onChange={(e) => setCalendarOnly(e.target.checked)} />
+          Just a calendar (no files needed)
+        </label>
+        {calendarOnly && proCalendar && (
+          <label className="block text-xs font-semibold text-inkSoft">Which calendar?
+            <select className={field} value={whichCalendar} onChange={(e) => setWhichCalendar(e.target.value)}>
+              <option value="activity">Holidays and celebrations calendar</option>
+              <option value="professional">Professional calendar (your own events and rota)</option>
+            </select>
+          </label>
+        )}
+
+        <div className={calendarOnly ? "hidden" : undefined}>
           <p className="block text-xs font-semibold text-inkSoft mb-1">2. Sections and their files</p>
           <p className="text-xs text-inkSoft mb-2">
             Visitors scan one QR code and see your sections as buttons, such as Menu, Calendar and Complaints form. They tap a
@@ -398,7 +424,7 @@ export default function FilesManager() {
           )}
         </div>
 
-        <label className="flex items-center gap-2 text-sm cursor-pointer">
+        <label className={calendarOnly ? "hidden" : "flex items-center gap-2 text-sm cursor-pointer"}>
           <input type="checkbox" checked={allowDownload} onChange={(e) => setAllowDownload(e.target.checked)} />
           Let visitors download the files
         </label>
@@ -412,7 +438,7 @@ export default function FilesManager() {
           disabled={!!busy || (links?.length ?? 0) >= MAX_SHARED_FILES}
           className="rounded-lg bg-sage text-white px-4 py-2 font-semibold text-sm hover:bg-sageDeep transition-colors disabled:opacity-60"
         >
-          {busy ?? "Upload and make my link"}
+          {busy ?? (calendarOnly ? "Make my calendar link" : "Upload and make my link")}
         </button>
         {(links?.length ?? 0) >= MAX_SHARED_FILES && (
           <p className="text-xs text-inkSoft">You've reached {MAX_SHARED_FILES} links. Delete one to make another.</p>

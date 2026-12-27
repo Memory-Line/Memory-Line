@@ -30,7 +30,7 @@ const OTHER = "other"; // files on a link that are not in any section
 // one after another.
 export default async function SharedFilePage({ params, searchParams }: { params: { token: string }; searchParams: { s?: string; m?: string } }) {
   const link = await getLinkByToken(params.token);
-  if (!link || link.items.length === 0) notFound();
+  if (!link || (link.items.length === 0 && !link.categories.some((c) => c.calendar))) notFound();
 
   const base = `/api/f/${link.token}/file`;
   const sections = link.categories
