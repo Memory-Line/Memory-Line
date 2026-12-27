@@ -24,6 +24,11 @@ export const FEATURES = [
     label: "Questionnaires",
     description: "Online questionnaires with a link and QR code; answers are emailed to the home",
   },
+  {
+    key: "day-notes",
+    label: "Calendar day notepad",
+    description: "A notepad on every date of the calendar, with notes to tick off",
+  },
 ] as const;
 
 export type FeatureKey = (typeof FEATURES)[number]["key"];

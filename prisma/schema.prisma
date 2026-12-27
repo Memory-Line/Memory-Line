@@ -50,6 +50,7 @@ model User {
   passwordResets       PasswordResetToken[]
   sharedCalendars      SharedCalendar[]
   calendarNotes        CalendarNote[]
+  dayNotes             CalendarDayNote[]
   sharedFiles          SharedFile[]
   calendarRotas        CalendarRota[]
   sharedForms          SharedForm[]
@@ -517,4 +518,20 @@ model CareAudit {
   at          DateTime @default(now())
 
   @@index([careHomeId, at])
+}
+
+// The day notepad on the calendar (per-account "day-notes" feature): notes on a date that can be ticked off.
+model CalendarDayNote {
+  id        String   @id @default(cuid())
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  calendar  String   @default("activity") // activity | professional
+  year      Int
+  month     Int      // 0-11
+  day       Int
+  text      String
+  done      Boolean  @default(false)
+  createdAt DateTime @default(now())
+
+  @@index([userId, calendar, year, month])
 }
