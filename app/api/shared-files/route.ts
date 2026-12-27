@@ -46,6 +46,18 @@ async function POST_(req: Request) {
       return NextResponse.json({ error: `You can have up to ${MAX_SHARED_FILES} links. Delete one first.` }, { status: 400 });
     }
 
+    // A link that is only a live calendar: nothing to upload.
+    if (body.calendar === "activity" || body.calendar === "professional") {
+      if (body.calendar === "professional" && !(await userHasFeature(userId, "professional-calendar"))) {
+        return NextResponse.json({ error: "The professional calendar isn't switched on for this account." }, { status: 403 });
+      }
+      const made = await prisma.sharedFile.create({
+        data: { userId, token: randomBytes(16).toString("hex"), title, categories: { create: { name: "Calendar", position: 0, calendar: body.calendar } } },
+      });
+      const own = await getOwnedLink(made.id, userId);
+      return NextResponse.json({ file: own ? publicShape(own) : null }, { status: 201 });
+    }
+
     const sections: { name: string; blobUrls: unknown[]; fileNames: unknown[] }[] = Array.isArray(body.categories)
       ? body.categories.map((c: any) => ({ name: cleanTitle(c?.name), blobUrls: Array.isArray(c?.blobUrls) ? c.blobUrls : [], fileNames: Array.isArray(c?.fileNames) ? c.fileNames : [] }))
       : [];
