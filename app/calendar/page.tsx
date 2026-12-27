@@ -17,5 +17,5 @@ export default async function CalendarPage() {
     );
   }
   const user = await prisma.user.findUnique({ where: { id: viewer.userId ?? "" }, select: { calendarBlank: true } });
-  return <CalendarView variant="activity" dayNotes={viewer.ownFeatures.includes("day-notes")} startBlank={user?.calendarBlank ?? false} homeName={await getHomeName(viewer.userId)} dementiaFriendly={viewer.dementiaFriendly} showOccasionLinks={viewer.isAdmin} />;
+  return <CalendarView variant="activity" dayNotes={viewer.has("day-notes")} startBlank={user?.calendarBlank ?? false} homeName={await getHomeName(viewer.userId)} dementiaFriendly={viewer.dementiaFriendly} showOccasionLinks={viewer.isAdmin} />;
 }
