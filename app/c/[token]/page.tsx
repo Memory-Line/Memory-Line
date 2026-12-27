@@ -41,7 +41,9 @@ export default async function SharedCalendarPage({ params }: { params: { token: 
     where: { userId: link.userId, year: link.year, calendar: link.calendar },
     orderBy: [{ month: "asc" }, { day: "asc" }],
   });
-  const builtIn = professional ? [] : occasionsForYear(link.year);
+  const owner = await prisma.user.findUnique({ where: { id: link.userId }, select: { calendarBlank: true } });
+  const blank = !!owner?.calendarBlank;
+  const builtIn = professional || blank ? [] : occasionsForYear(link.year);
   // The owner's weekly rota, if it's switched on, shows on the shared months too.
   const rota = await loadRota(link.userId, link.calendar);
   // The notes under each month, always shown at the bottom of that month.
@@ -61,7 +63,7 @@ export default async function SharedCalendarPage({ params }: { params: { token: 
 
   // A care home is named after the home; a personal account's name is private.
   const homeName = link.user.accountType === "care-home" ? link.user.name : null;
-  const heading = professional ? "Our calendar" : "Holidays & celebrations";
+  const heading = professional || blank ? "Our calendar" : "Holidays & celebrations";
 
   return (
     <main className="sc-main" style={{ background: "#F5F0E4", minHeight: "100vh", padding: "24px 16px 40px", color: "#3F3237" }}>

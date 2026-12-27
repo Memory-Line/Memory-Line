@@ -47,6 +47,7 @@ export default function MonthPrint({
   year,
   monthIndex,
   professional,
+  blank,
   eventsByDay,
   notes,
   onDone,
@@ -56,6 +57,7 @@ export default function MonthPrint({
   year: number;
   monthIndex: number;
   professional: boolean;
+  blank?: boolean;
   eventsByDay: Record<number, MonthEvent[]>;
   notes: { include: boolean; text: string; colour: string };
   onDone: () => void;
@@ -194,7 +196,7 @@ export default function MonthPrint({
           </div>
           <div style={{ textAlign: "center" }}>
             <p style={{ margin: 0, fontFamily: "Helvetica, Arial, sans-serif", fontSize: "7.5pt", letterSpacing: "1.5px", fontWeight: 700, color: "#B5714A" }}>
-              {professional ? "PROFESSIONAL CALENDAR" : "HOLIDAYS & CELEBRATIONS"}
+              {professional ? "PROFESSIONAL CALENDAR" : blank ? "OUR CALENDAR" : "HOLIDAYS & CELEBRATIONS"}
             </p>
             <p style={{ margin: "0.5mm 0 0", fontSize: "24pt", fontWeight: 400 }}>{MONTH_NAMES[monthIndex]}</p>
           </div>
