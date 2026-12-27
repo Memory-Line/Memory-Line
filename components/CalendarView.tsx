@@ -117,7 +117,10 @@ export default function CalendarView({
   variant = "activity",
   dementiaFriendly = false,
   showOccasionLinks = false,
+  startBlank = false,
 }: {
+  // The account has removed the built-in holidays and celebrations.
+  startBlank?: boolean;
   variant?: CalendarVariant;
   // The account's Dementia friendly choice (shared with the rest of the site).
   dementiaFriendly?: boolean;
@@ -129,6 +132,20 @@ export default function CalendarView({
   const { status } = useSession();
   const signedIn = status === "authenticated";
   const professional = variant === "professional";
+
+  const [blank, setBlank] = useState(startBlank);
+  async function changeBlank(v: boolean) {
+    setBlank(v);
+    const res = await fetch("/api/calendar-notes/settings", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ blank: v }),
+    }).catch(() => null);
+    if (!res?.ok) {
+      setBlank(!v);
+      window.alert("That didn't save. Please try again.");
+    }
+  }
 
   // Dementia friendly view of the calendar: black on white, bold outlines, larger text. Screen only.
   const [dementia, setDementia] = useState(dementiaFriendly);
@@ -387,7 +404,7 @@ export default function CalendarView({
   }, [signedIn, variant]);
 
   const eventsByDay: Record<number, DisplayEvent[]> = {};
-  const builtIn = professional ? [] : occasionsForYear(year).filter((e) => e.month === monthIndex);
+  const builtIn = professional || blank ? [] : occasionsForYear(year).filter((e) => e.month === monthIndex);
   for (const e of builtIn) {
     (eventsByDay[e.day] ??= []).push({
       key: `built-in-${year}-${monthIndex}-${e.day}-${e.label}`,
@@ -613,6 +630,7 @@ export default function CalendarView({
           year={year}
           monthIndex={monthIndex}
           professional={professional}
+          blank={blank}
           eventsByDay={Object.fromEntries(
             Object.entries(eventsByDay).map(([d, list]) => [d, list.map((e) => ({ label: e.label, time: e.time }))])
           )}
@@ -633,13 +651,13 @@ export default function CalendarView({
           </Link>
           <div className="cal-header-centre" style={{ textAlign: "center" }}>
             <p className="cal-eyebrow" style={{ color: "#B5714A", fontWeight: 700, fontSize: 12, letterSpacing: 1.5, margin: 0 }}>
-              {professional ? "PROFESSIONAL CALENDAR" : <>HOLIDAYS &amp; CELEBRATIONS</>}
+              {professional ? "PROFESSIONAL CALENDAR" : blank ? "OUR CALENDAR" : <>HOLIDAYS &amp; CELEBRATIONS</>}
             </p>
             <h1 className="cal-title" style={{ fontFamily: "Georgia, serif", fontSize: 42, fontWeight: 400, color: "#3F3237", margin: "2px 0" }}>
               {month.name}
             </h1>
             <p className="cal-subtitle" style={{ color: "#8A7A6B", fontSize: 13, margin: 0 }}>
-              {professional ? "Your home's own plan, however you want to use it" : "A year of meaningful moments together"}
+              {professional || blank ? "Your home's own plan, however you want to use it" : "A year of meaningful moments together"}
             </p>
           </div>
           <div
@@ -759,7 +777,15 @@ export default function CalendarView({
         )}
         {/* The weekly rota tick box sits just above the calendar (not printed). */}
         <RotaControl variant={variant} signedIn={signedIn} rota={rota} onChange={setRota} year={year} monthIndex={monthIndex} />
-        {!professional && (OCCASION_LINKS_VISIBLE || showOccasionLinks) && (
+        {!professional && signedIn && (
+          <p className="cal-no-print" style={{ textAlign: "center", fontSize: 13, color: "#3F3237", margin: "0 0 10px" }}>
+            <label style={{ display: "inline-flex", alignItems: "center", gap: 8, cursor: "pointer" }}>
+              <input type="checkbox" checked={blank} onChange={(e) => changeBlank(e.target.checked)} />
+              Remove all holidays and celebrations, so I can make the calendar my own
+            </label>
+          </p>
+        )}
+        {!professional && !blank && (OCCASION_LINKS_VISIBLE || showOccasionLinks) && (
           <p className="cal-no-print" style={{ display: "flex", flexWrap: "wrap", alignItems: "center", justifyContent: "center", gap: 8, textAlign: "center", fontSize: 12.5, color: "#6B5F57", margin: "0 0 10px" }}>
             <span style={{ display: "inline-block", fontWeight: 700, fontSize: 10, padding: "2.5px 8px", borderRadius: 6, background: "#F1D2BE", color: "#6B3F24", boxShadow: "inset 0 0 0 2px #6B3F24" }}>Outlined</span>
             <span>dates have activities ready. Click one to see them.</span>

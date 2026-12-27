@@ -15,8 +15,9 @@ export async function loadMonthItems(userId: string, calendar: string, year: num
     orderBy: [{ day: "asc" }],
   });
   const rota = await loadRota(userId, calendar);
+  const owner = await prisma.user.findUnique({ where: { id: userId }, select: { calendarBlank: true } });
   const byDay: Record<number, DayItem[]> = {};
-  if (!professional) for (const o of occasionsForYear(year)) if (o.month === month) (byDay[o.day] ??= []).push({ label: o.label, time: null });
+  if (!professional && !owner?.calendarBlank) for (const o of occasionsForYear(year)) if (o.month === month) (byDay[o.day] ??= []).push({ label: o.label, time: null });
   const daysInMonth = new Date(year, month + 1, 0).getDate();
   for (let d = 1; d <= daysInMonth; d++) {
     const label = rotaLabelFor(rota, new Date(year, month, d));

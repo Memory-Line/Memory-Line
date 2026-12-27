@@ -21,6 +21,8 @@ model User {
   // Dementia friendly mode for the dashboard (high contrast, larger, thick outlines).
   dementiaFriendly     Boolean   @default(false)
   calendarNotesPrint   Boolean   @default(true)
+  // Hide the built-in holidays and celebrations, so the calendar shows only the account's own events.
+  calendarBlank        Boolean   @default(false)
   // Which pricing tier this account gets (lib/plans.ts). Defaults to
   // "premium" so nobody loses access when this field is introduced;
   // new sign-ups are set explicitly by Stripe checkout / the webhook.

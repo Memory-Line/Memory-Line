@@ -2,6 +2,7 @@ import CalendarView from "@/components/CalendarView";
 import UpgradePrompt from "@/components/UpgradePrompt";
 import { getViewer } from "@/lib/viewer";
 import { getHomeName } from "@/lib/homeName";
+import { prisma } from "@/lib/prisma";
 
 export const dynamic = "force-dynamic";
 
@@ -15,5 +16,6 @@ export default async function CalendarPage() {
       </div>
     );
   }
-  return <CalendarView variant="activity" homeName={await getHomeName(viewer.userId)} dementiaFriendly={viewer.dementiaFriendly} showOccasionLinks={viewer.isAdmin} />;
+  const user = await prisma.user.findUnique({ where: { id: viewer.userId ?? "" }, select: { calendarBlank: true } });
+  return <CalendarView variant="activity" startBlank={user?.calendarBlank ?? false} homeName={await getHomeName(viewer.userId)} dementiaFriendly={viewer.dementiaFriendly} showOccasionLinks={viewer.isAdmin} />;
 }

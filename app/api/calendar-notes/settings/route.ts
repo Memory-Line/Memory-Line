@@ -6,11 +6,15 @@ import { withErrors } from "@/lib/apiHandler";
 
 export const dynamic = "force-dynamic";
 
-// Saves the account's "Print this box" choice for the calendar notes. JSON: { include }.
+// Saves the account's calendar choices. JSON: { include } ("Print this box") or { blank } (no built-in dates).
 async function POST_(req: Request) {
   const session = await getServerSession(authOptions);
   if (!session?.user?.id) return NextResponse.json({ error: "Not signed in" }, { status: 401 });
-  const { include } = await req.json().catch(() => ({}));
+  const { include, blank } = await req.json().catch(() => ({}));
+  if (typeof blank === "boolean") {
+    await prisma.user.update({ where: { id: session.user.id }, data: { calendarBlank: blank } });
+    return NextResponse.json({ ok: true });
+  }
   if (typeof include !== "boolean") return NextResponse.json({ error: "Missing include" }, { status: 400 });
   await prisma.user.update({ where: { id: session.user.id }, data: { calendarNotesPrint: include } });
   return NextResponse.json({ ok: true });
