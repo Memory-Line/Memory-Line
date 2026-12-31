@@ -1,3 +1,7 @@
+import EnterpriseSwitch from "./EnterpriseSwitch";
+import { isEnterprise } from "@/lib/enterprise";
+
+export const dynamic = "force-dynamic";
 export const metadata = { title: "Enterprise prices | Activity Central", robots: { index: false, follow: false } };
 
 // Preview of the Enterprise prices for demos, in the same style as the public /pricing page.
@@ -9,9 +13,10 @@ const PLANS = [
 ];
 const INCLUDED = ["Resident activity logs", "Group activity logging", "Staff logins", "Training matrix"];
 
-export default function EnterprisePrices() {
+export default async function EnterprisePrices() {
   return (
     <div className="max-w-4xl mx-auto text-center">
+      <EnterpriseSwitch on={await isEnterprise()} />
       <h1 className="font-serif text-2xl mb-2">Choose your plan</h1>
       <p className="text-inkSoft mb-8">Priced by the number of residents. Cancel anytime.</p>
       <div className="grid gap-6 md:grid-cols-3 text-left">

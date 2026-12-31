@@ -1,3 +1,4 @@
+import { isEnterprise } from "@/lib/enterprise";
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { offLiveBlock } from "@/lib/env";
@@ -8,6 +9,7 @@ export const dynamic = "force-dynamic";
 // Remembers that someone in the home has just finished an activity, so it can be logged later ("Import activity").
 async function POST_(req: Request) {
   const blocked = offLiveBlock(); if (blocked) return blocked;
+  if (!(await isEnterprise())) return no("Not authorized", 403);
   const care = await careContext();
   if (!care) return no("Not authorized", 403);
   const { templateId } = await req.json().catch(() => ({}));

@@ -1,3 +1,4 @@
+import { isEnterprise } from "@/lib/enterprise";
 import { NextResponse } from "next/server";
 import { z } from "zod";
 import { prisma } from "@/lib/prisma";
@@ -14,6 +15,7 @@ const schema = z.union([
 
 async function POST_(req: Request) {
   const blocked = offLiveBlock(); if (blocked) return blocked;
+  if (!(await isEnterprise())) return no("Not authorized", 403);
   const care = await careContext();
   if (care?.role !== "manager") return no("Only the manager can change the resident list.", 403);
   const parsed = schema.safeParse(await req.json().catch(() => null));

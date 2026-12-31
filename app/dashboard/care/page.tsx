@@ -3,11 +3,14 @@ import { prisma } from "@/lib/prisma";
 import { applyRetention, canSetUpCareHome, careContext, careReady, londonDate, londonTime, open, residentList } from "@/lib/care";
 import { recentlyDone } from "@/lib/careDone";
 import { CareManager, CareSetup } from "./CareManager";
+import ClassicCare from "./ClassicCare";
+import { isEnterprise } from "@/lib/enterprise";
 
 export const metadata = { title: "Care home | Activity Central" };
 export const dynamic = "force-dynamic";
 
 export default async function CarePage({ searchParams }: { searchParams?: { tab?: string } }) {
+  if (!(await isEnterprise())) return <ClassicCare />;
   const care = await careContext();
   if (!care && !(await canSetUpCareHome())) redirect("/dashboard");
   if (!careReady()) return <div className="rounded-xl bg-card border border-line p-4">The activity log is not set up yet: the encryption key (CARE_DATA_KEY) is missing.</div>;

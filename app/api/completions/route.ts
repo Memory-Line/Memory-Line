@@ -28,7 +28,7 @@ async function POST_(req: Request) {
     const row = await prisma.completion.upsert({
       where,
       create: { userId: viewer.userId, templateId },
-      update: { completedAt: new Date() },
+      update: {},
     });
     return NextResponse.json({ ok: true, completed: true, completedAt: row.completedAt });
   }

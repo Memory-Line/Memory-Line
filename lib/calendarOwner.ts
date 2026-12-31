@@ -4,7 +4,9 @@ import { prisma } from "@/lib/prisma";
 export async function calendarOwnerId(userId: string): Promise<string> {
   try {
     const m = await prisma.careMember.findUnique({ where: { userId }, select: { status: true, careHome: { select: { ownerId: true } } } });
-    return m?.status === "active" ? m.careHome.ownerId : userId;
+    if (m?.status !== "active") return userId;
+    const owner = await prisma.user.findUnique({ where: { id: m.careHome.ownerId }, select: { features: true } });
+    return owner?.features.includes("enterprise") ? m.careHome.ownerId : userId;
   } catch {
     return userId;
   }

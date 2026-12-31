@@ -54,12 +54,9 @@ export async function careContext(): Promise<Care | null> {
   }
 }
 
-// Any paying account holder can set up a care home; staff accounts cannot.
+// Care home accounts are switched on per account by the admin until the owner says otherwise.
 export async function canSetUpCareHome() {
-  const userId = (await getViewer()).userId;
-  if (!userId) return false;
-  const u = await prisma.user.findUnique({ where: { id: userId }, select: { accountType: true, subscriptionStatus: true } });
-  return !!u && u.accountType !== "staff" && ["active", "trialing", "free"].includes(u.subscriptionStatus);
+  return (await getViewer()).has("care-log");
 }
 
 // ---- Audit ----

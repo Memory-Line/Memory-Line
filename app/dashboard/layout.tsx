@@ -1,6 +1,10 @@
 import { redirect } from "next/navigation";
 import { getSession, getViewer } from "@/lib/viewer";
 import Sidebar from "@/components/Sidebar";
+import ClassicSidebar from "@/components/ClassicSidebar";
+import { getCategories } from "@/lib/categories";
+import { careContext } from "@/lib/care";
+import { isEnterprise } from "@/lib/enterprise";
 import TopBar from "@/components/TopBar";
 import { DementiaProvider, DementiaToggle } from "@/components/EasyView";
 import { isTestBuild } from "@/lib/env";
@@ -22,14 +26,19 @@ export default async function DashboardLayout({ children }: { children: React.Re
   }
 
   // The checks below used to run one after another (five separate database trips); now at once, and shared with the page.
-  const viewer = await getViewer();
+  const [viewer, siteCategories, care, enterprise] = await Promise.all([getViewer(), getCategories(), careContext(), isEnterprise()]);
+  const categories = siteCategories.map((c) => ({ key: c.key, slug: c.slug, icon: c.icon }));
   const account = await prisma.user.findUnique({ where: { id: viewer.userId ?? "" }, select: { accountType: true } });
   const professionalCalendar = viewer.ownFeatures.includes("professional-calendar");
   const questionnaires = viewer.ownFeatures.includes("questionnaires");
 
   return (
     <DementiaProvider initial={viewer.dementiaFriendly} className="flex flex-col md:flex-row min-h-screen bg-bg">
-      <Sidebar isAdmin={viewer.isAdmin} professionalCalendar={professionalCalendar} questionnaires={questionnaires} isStaff={account?.accountType === "staff"} />
+      {enterprise ? (
+        <Sidebar isAdmin={viewer.isAdmin} professionalCalendar={professionalCalendar} questionnaires={questionnaires} isStaff={account?.accountType === "staff"} />
+      ) : (
+        <ClassicSidebar categories={categories} isAdmin={viewer.isAdmin} professionalCalendar={professionalCalendar} questionnaires={questionnaires} careHome={!!care || viewer.has("care-log")} />
+      )}
       <div className="flex-1 min-w-0">
         <TopBar
           userName={session.user.name ?? session.user.email ?? "there"}
