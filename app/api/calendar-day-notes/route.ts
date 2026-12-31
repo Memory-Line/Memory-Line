@@ -4,7 +4,7 @@ import { z } from "zod";
 import { authOptions } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import { offLiveBlock } from "@/lib/env";
-import { userHasFeature } from "@/lib/features";
+import { getViewer } from "@/lib/viewer";
 import { withErrors } from "@/lib/apiHandler";
 
 export const dynamic = "force-dynamic";
@@ -20,8 +20,9 @@ const remove = z.object({ id: z.string().min(1) });
 const no = (error: string, status = 400) => NextResponse.json({ error }, { status });
 
 async function account() {
+  // The site owner has every feature, so "has" is true for them as well as for accounts it is switched on for.
   const id = (await getServerSession(authOptions))?.user?.id;
-  return id && (await userHasFeature(id, "day-notes")) ? id : null;
+  return id && (await getViewer()).has("day-notes") ? id : null;
 }
 
 async function GET_(req: Request) {
