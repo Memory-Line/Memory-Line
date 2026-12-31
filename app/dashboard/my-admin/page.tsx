@@ -4,6 +4,7 @@ import Box from "@/components/Box";
 import { prisma } from "@/lib/prisma";
 import { getSession } from "@/lib/viewer";
 import { careContext } from "@/lib/care";
+import CareHomeDetails from "./CareHomeDetails";
 
 export const dynamic = "force-dynamic";
 export const metadata = { title: "Admin | Activity Central" };
@@ -46,6 +47,11 @@ export default async function MyAdminPage() {
         {care?.role === "manager" && <Box href="/dashboard/care" label="Records, settings and history" icon={ClipboardList} color="#A6822C" tint="#F1E4C4" />}
         <Box href="/dashboard/account" label="My account" icon={UserCircle} color="#B05F6C" tint="#F1DEDE" />
       </div>
+      {care?.role === "manager" ? (
+        <CareHomeDetails name={care.home.name} managerName={care.name} />
+      ) : (
+        <p className="mt-4 text-sm">No care home yet. <a className="underline" href="/dashboard/care">Set one up</a>.</p>
+      )}
     </div>
   );
 }

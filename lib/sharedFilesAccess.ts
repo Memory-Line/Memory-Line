@@ -1,3 +1,4 @@
+import { isEnterpriseStaff } from "@/lib/enterprise";
 import { getViewer } from "@/lib/viewer";
 
 // Shared files is a Premium feature. Making links and adding or replacing their
@@ -6,5 +7,6 @@ import { getViewer } from "@/lib/viewer";
 export const SHARED_FILES_PREMIUM_MESSAGE = "Shared files is part of the Premium plan.";
 
 export async function canShareFiles() {
+  if (await isEnterpriseStaff()) return false;
   return (await getViewer()).isPremium;
 }
