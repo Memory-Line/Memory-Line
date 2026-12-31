@@ -23,3 +23,11 @@ export const isEnterprise = cache(async (): Promise<boolean> => {
 export async function requireEnterprise() {
   if (!(await isEnterprise())) redirect("/dashboard");
 }
+
+// Staff of a home with the Enterprise version on: kept out of the manager's own areas.
+export async function isEnterpriseStaff(): Promise<boolean> {
+  const userId = (await getSession())?.user?.id as string | undefined;
+  if (!userId || !(await isEnterprise())) return false;
+  const u = await prisma.user.findUnique({ where: { id: userId }, select: { accountType: true } });
+  return u?.accountType === "staff";
+}
