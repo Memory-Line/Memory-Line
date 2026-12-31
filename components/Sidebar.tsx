@@ -186,6 +186,12 @@ export default function Sidebar({
             active={pathname === "/dashboard/admin/manage"}
           />
           <NavItem
+            href="/dashboard/admin/enterprise"
+            icon={Settings2}
+            label="Enterprise prices"
+            active={pathname === "/dashboard/admin/enterprise"}
+          />
+          <NavItem
             href="/dashboard/admin/boards"
             icon={Settings2}
             label="Communication boards"
