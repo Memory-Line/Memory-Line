@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { getServerSession } from "next-auth";
 import { authOptions } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
+import { calendarOwnerId } from "@/lib/calendarOwner";
 import { userHasFeature } from "@/lib/features";
 import { withErrors } from "@/lib/apiHandler";
 
@@ -33,7 +34,7 @@ async function GET_(req: Request) {
   }
 
   const events = await prisma.calendarEvent.findMany({
-    where: { userId: session.user.id, year, calendar },
+    where: { userId: await calendarOwnerId(session.user.id), year, calendar },
     orderBy: [{ month: "asc" }, { day: "asc" }],
   });
 
@@ -65,7 +66,7 @@ async function POST_(req: Request) {
 
   const event = await prisma.calendarEvent.create({
     data: {
-      userId: session.user.id,
+      userId: await calendarOwnerId(session.user.id),
       calendar,
       year,
       month,

@@ -2,15 +2,12 @@
 
 import Link from "next/link";
 import Image from "next/image";
-import { usePathname } from "next/navigation";
+import { usePathname, useSearchParams } from "next/navigation";
 import { useEffect, useState } from "react";
 import {
-  LayoutDashboard, Footprints, Grid3x3, Grid2x2, Search, HelpCircle, Brain, Hash,
-  Dices, Heart, Palette, MessageCircle, Copy, Eye, Music, Languages,
-  Briefcase, Calendar, CalendarDays, Newspaper, Settings2, Shield, Menu, X, LifeBuoy, Mail, UserCircle, FileText, ClipboardList, Upload,
+  LayoutDashboard, Puzzle, Users, MessagesSquare, GraduationCap, Contact, Hash,
+  Briefcase, Calendar, CalendarDays, Settings2, Shield, Menu, X, LifeBuoy, Mail, UserCircle, ClipboardList, Upload,
 } from "lucide-react";
-import { CATEGORIES, categoryLabel } from "@/lib/data";
-import { customIcon, CATEGORY_ICONS as ICONS } from "@/lib/categoryIcons";
 
 
 // One colour per nav item, used only on hover
@@ -71,23 +68,36 @@ function NavItem({
   );
 }
 
+// The six main places (plus Staff), each in its own colour with a line saying what is inside.
+const MAIN = [
+  { href: "/dashboard", label: "Dashboard", text: "Welcome, figures and quick boxes", icon: LayoutDashboard, tint: "#cfe3f2", match: ["/dashboard"] },
+  { href: "/dashboard/residents", label: "Residents", text: "Each resident's log, add an entry", icon: Users, tint: "#c9e6dd", match: ["/dashboard/residents"] },
+  { href: "/dashboard/activities", label: "Activities", text: "Puzzles, games, creative, music and exercise", icon: Puzzle, tint: "#f1d2be", match: ["/dashboard/activities"] },
+  { href: "/dashboard/communication", label: "Communication", text: "Communication boards and BSL tools", icon: MessagesSquare, tint: "#d8e7cb", match: ["/dashboard/communication", "/dashboard/communication-cards", "/dashboard/bsl-tools"] },
+  { href: "/calendar", label: "Events / Calendar", text: "Calendar and special occasions", icon: Calendar, tint: "#f2e2b8", match: ["/calendar"] },
+  { href: "/dashboard/training", label: "Training", text: "Sign-off, training matrix, due alerts", icon: GraduationCap, tint: "#dfd5ec", match: ["/dashboard/training", "/dashboard/care/training"] },
+  { href: "/dashboard/care?tab=staff", label: "Staff", text: "Add, approve and remove staff", icon: Contact, tint: "#cfe3f2", match: ["/dashboard/staff"], adminOnly: true },
+  { href: "/dashboard/my-admin", label: "Admin", text: "Subscription and shared files", icon: Settings2, tint: "#f2d6da", match: ["/dashboard/my-admin", "/dashboard/files", "/dashboard/care"], adminOnly: true },
+];
+
 export default function Sidebar({
-  categories = CATEGORIES.map((c) => ({ key: c.key, slug: c.slug, icon: undefined as string | undefined })),
   isAdmin = false,
   professionalCalendar = false,
   questionnaires = false,
-  careHome = false,
+  isStaff = false,
 }: {
-  categories?: { key: string; slug: string; icon?: string }[];
   isAdmin?: boolean;
   // Only for accounts with the professional calendar switched on.
   professionalCalendar?: boolean;
   // Only for accounts with the questionnaires feature switched on.
   questionnaires?: boolean;
-  // Care home managers and staff.
-  careHome?: boolean;
+  // Care home staff never see Staff or Admin.
+  isStaff?: boolean;
 }) {
   const pathname = usePathname();
+  const tab = useSearchParams().get("tab");
+  // The staff screen lives inside the care page, so light up Staff rather than Admin.
+  const here = pathname === "/dashboard/care" && tab === "staff" ? "/dashboard/staff" : pathname;
   // Phones: the menu is hidden behind a Menu button and slides in over the
   // page; it closes again when a page is chosen.
   const [open, setOpen] = useState(false);
@@ -100,71 +110,43 @@ export default function Sidebar({
         <span className="font-serif text-lg">Activity Central</span>
       </Link>
 
-      <div className="space-y-0.5">
-        <NavItem href="/dashboard" icon={LayoutDashboard} label="Dashboard" active={pathname === "/dashboard"} />
-        <NavItem href="/calendar" icon={Calendar} label="Calendar" active={pathname === "/calendar"} />
+      <div className="space-y-2">
+        {MAIN.filter((i) => !(isStaff && i.adminOnly)).map((i) => {
+          const active = i.match.some((m) => (m === "/dashboard" ? here === m : here === m || here.startsWith(`${m}/`)));
+          return (
+            <Link
+              key={i.href}
+              href={i.href}
+              aria-current={active ? "page" : undefined}
+              className={`block rounded-xl px-3 py-2 border-2 text-[#2e2b24] ${active ? "border-[#111]" : "border-transparent"}`}
+              style={{ background: i.tint }}
+            >
+              <span className="flex items-center gap-2 text-[15px] font-semibold"><i.icon size={17} aria-hidden="true" />{i.label}</span>
+              <span className="block text-xs leading-snug">{i.text}</span>
+            </Link>
+          );
+        })}
+      </div>
+
+      <div className="space-y-0.5 mt-3 border-t border-line pt-2">
         {professionalCalendar && (
-          <NavItem
-            href="/professional-calendar"
-            icon={CalendarDays}
-            label="Professional Calendar"
-            active={pathname === "/professional-calendar"}
-          />
+          <NavItem href="/professional-calendar" icon={CalendarDays} label="Professional Calendar" active={pathname === "/professional-calendar"} />
         )}
-        {categories.map((c) => (
-          <NavItem
-            key={c.slug}
-            href={`/dashboard/${c.slug}`}
-            icon={ICONS[c.key] ?? customIcon(c.icon)}
-            label={categoryLabel(c.key)}
-            active={pathname === `/dashboard/${c.slug}` || pathname.startsWith(`/dashboard/${c.slug}/`)}
-          />
-        ))}
-        <div className="border-t border-line my-2.5" />
-        <NavItem
-          href="/dashboard/services"
-          icon={Briefcase}
-          label="Services"
-          active={pathname === "/dashboard/services"}
-        />
-        <NavItem
-          href="/dashboard/files"
-          icon={FileText}
-          label="Shared files"
-          active={pathname === "/dashboard/files"}
-        />
-        {careHome && (
-          <NavItem
-            href="/dashboard/care"
-            icon={ClipboardList}
-            label="Care home"
-            active={!!pathname?.startsWith("/dashboard/care")}
-          />
-        )}
+        <NavItem href="/dashboard/services" icon={Briefcase} label="Services" active={pathname === "/dashboard/services"} />
         {questionnaires && (
-          <NavItem
-            href="/dashboard/questionnaires"
-            icon={ClipboardList}
-            label="Questionnaires"
-            active={pathname === "/dashboard/questionnaires"}
-          />
+          <NavItem href="/dashboard/questionnaires" icon={ClipboardList} label="Questionnaires" active={pathname === "/dashboard/questionnaires"} />
         )}
-        <NavItem
-          href="/dashboard/account"
-          icon={UserCircle}
-          label="My account"
-          active={pathname === "/dashboard/account"}
-        />
+        <NavItem href="/dashboard/account" icon={UserCircle} label="My account" active={pathname === "/dashboard/account"} />
         <NavItem href="/support" icon={LifeBuoy} label="Help & support" active={pathname === "/support"} />
       </div>
 
       {isAdmin && (
-        <div className="mt-auto pt-2.5">
-          <div className="border-t border-line mb-2.5" />
+        <details className="mt-auto pt-2.5 border-t border-line" open={pathname.startsWith("/dashboard/admin")}>
+          <summary className="cursor-pointer px-3 py-2 text-sm font-semibold">Website tools</summary>
           <NavItem
             href="/dashboard/admin/upload"
             icon={Shield}
-            label="Admin"
+            label="Upload activities"
             active={pathname === "/dashboard/admin/upload"}
           />
           <NavItem
@@ -204,6 +186,12 @@ export default function Sidebar({
             active={pathname === "/dashboard/admin/manage"}
           />
           <NavItem
+            href="/dashboard/admin/enterprise"
+            icon={Settings2}
+            label="Enterprise"
+            active={pathname === "/dashboard/admin/enterprise"}
+          />
+          <NavItem
             href="/dashboard/admin/boards"
             icon={Settings2}
             label="Communication boards"
@@ -233,7 +221,7 @@ export default function Sidebar({
             label="Upload calendar packs"
             active={pathname === "/dashboard/admin/upload-calendar"}
           />
-        </div>
+        </details>
       )}
     </>
   );

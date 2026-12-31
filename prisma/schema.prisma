@@ -443,6 +443,8 @@ model CareHome {
   trainings CareTraining[]
   signoffs  CareSignoff[]
   audit     CareAudit[]
+  residents CareResident[]
+  courses   CareCourse[]
 }
 
 model CareMember {
@@ -467,7 +469,8 @@ model ActivityRecord {
   occurredAt    DateTime
   resident      String    // encrypted
   room          String    // encrypted
-  participation String    // joined | watched | declined
+  participation String    // older entries: joined | watched | declined; newer ones are blank
+  residentId    String?   // the CareResident it was logged for
   note          String    // encrypted
   staffUserId   String
   staffName     String    // encrypted
@@ -518,6 +521,46 @@ model CareAudit {
   at          DateTime @default(now())
 
   @@index([careHomeId, at])
+}
+
+// The people a home logs activities for. Added by the manager; name and room are encrypted.
+model CareResident {
+  id         String    @id @default(cuid())
+  careHomeId String
+  careHome   CareHome  @relation(fields: [careHomeId], references: [id], onDelete: Cascade)
+  name       String    // encrypted
+  room       String    // encrypted
+  createdAt  DateTime  @default(now())
+  removedAt  DateTime?
+
+  @@index([careHomeId])
+}
+
+// A face-to-face training course and how often it has to be renewed.
+model CareCourse {
+  id          String           @id @default(cuid())
+  careHomeId  String
+  careHome    CareHome         @relation(fields: [careHomeId], references: [id], onDelete: Cascade)
+  title       String
+  renewMonths Int
+  createdAt   DateTime         @default(now())
+  removedAt   DateTime?
+  attendances CareAttendance[]
+
+  @@index([careHomeId])
+}
+
+model CareAttendance {
+  id         String     @id @default(cuid())
+  courseId   String
+  course     CareCourse @relation(fields: [courseId], references: [id], onDelete: Cascade)
+  memberId   String     // CareMember
+  attendedAt DateTime
+  remindedAt DateTime?  // when management was emailed that it is due
+  createdAt  DateTime   @default(now())
+
+  @@index([courseId])
+  @@index([memberId])
 }
 
 // The day notepad on the calendar (per-account "day-notes" feature): notes on a date that can be ticked off.

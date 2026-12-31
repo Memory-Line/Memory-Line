@@ -13,14 +13,15 @@ const details = z.object({
     occurredAt: z.string().datetime(),
     resident: z.string().trim().min(1).max(80),
     room: z.string().trim().min(1).max(20),
-    participation: z.enum(["joined", "watched", "declined"]),
+  participation: z.enum(["joined", "watched", "declined"]).optional(),
   note: z.string().trim().max(300),
 });
 
 function edited(d: z.infer<typeof details>) {
   return {
     activityName: d.activityName!, occurredAt: new Date(d.occurredAt!), resident: seal(d.resident!), room: seal(d.room!),
-    participation: d.participation!, note: seal(d.note!),
+    note: seal(d.note!),
+    ...(d.participation ? { participation: d.participation } : {}),
   };
 }
 

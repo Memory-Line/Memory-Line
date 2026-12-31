@@ -288,3 +288,17 @@ export function formSubmissionEmail(input: {
     attachments: [{ filename: pdf.filename, content: pdf.base64 }],
   };
 }
+
+// To a care home's manager: face-to-face training that runs out within two months.
+export function trainingDueEmail(to: string, lines: string[]): Message {
+  const page = `${siteUrl()}/dashboard/training`;
+  return {
+    to,
+    subject: "Training due soon",
+    html: layout(
+      "Training due soon",
+      `<p>Please arrange a refresher for:</p><ul>${lines.map((l) => `<li>${esc(l)}</li>`).join("")}</ul>${button(page, "Open the training matrix")}`
+    ),
+    text: `Training due soon. Please arrange a refresher for:\n\n${lines.map((l) => `- ${l}`).join("\n")}\n\n${page}`,
+  };
+}

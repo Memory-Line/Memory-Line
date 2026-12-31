@@ -1,8 +1,9 @@
 "use client";
 
-import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
+import { LogButtons, type Done, type Resident } from "@/components/LogActivity";
+import { inDates } from "@/lib/training";
 
 const input = "w-full rounded-lg border border-line bg-white px-3 py-2 text-sm";
 const button = "rounded-lg px-3 py-2 text-sm font-semibold disabled:opacity-40";
@@ -35,27 +36,32 @@ export function CareSetup() {
 
 type Rec = { id: string; activityName: string; occurredAt: string; when: string; resident: string; room: string; participation: string; note: string; staff: string; archived: boolean };
 type Props = {
+  manager: boolean;
+  signedInAs: string;
+  residents: Resident[];
+  done: Done[];
+  initialTab: string;
   home: { name: string; joinCode: string; retentionMonths: number; retentionAction: string };
   members: { id: string; name: string; email: string; status: string }[];
   records: Rec[];
-  trainings: { id: string; title: string; youtubeId: string | null }[];
-  signoffs: { id: string; staff: string; training: string; when: string }[];
   audit: { id: string; who: string; action: string; what: string; when: string }[];
 };
 
 // datetime-local wants local time without a zone.
 const local = (iso: string) => { const d = new Date(iso); d.setMinutes(d.getMinutes() - d.getTimezoneOffset()); return d.toISOString().slice(0, 16); };
 
-export function CareManager({ home, members, records, trainings, signoffs, audit }: Props) {
+export function CareManager({ manager, signedInAs, residents, done, initialTab, home, members, records, audit }: Props) {
   const router = useRouter();
-  const [tab, setTab] = useState("log");
+  const [tab, setTab] = useState(initialTab);
+  const [who, setWho] = useState(-1);
   const [invite, setInvite] = useState("");
   const [search, setSearch] = useState("");
+  const [from, setFrom] = useState("");
+  const [to, setTo] = useState("");
   const [archived, setArchived] = useState(false);
   const [edit, setEdit] = useState<Rec | null>(null);
   const [months, setMonths] = useState(home.retentionMonths);
   const [action, setAction] = useState(home.retentionAction);
-  const [t, setT] = useState<{ title: string; link: string; file: File | null }>({ title: "", link: "", file: null });
   useEffect(() => setInvite(`${window.location.origin}/care/join#code=${home.joinCode}`), [home.joinCode]);
 
   const run = async (url: string, method: string, body?: unknown, ask?: string) => {
@@ -64,45 +70,64 @@ export function CareManager({ home, members, records, trainings, signoffs, audit
     if (ok) router.refresh();
     return ok;
   };
-  const shown = records.filter((r) => r.archived === archived && `${r.resident} ${r.room} ${r.activityName} ${r.staff}`.toLowerCase().includes(search.toLowerCase()));
+  const person = residents[who];
+  const shown = records.filter((r) => r.archived === archived && inDates(r.when, from, to) && (!person || (r.resident === person.name && r.room === person.room)) && `${r.resident} ${r.room} ${r.activityName} ${r.staff}`.toLowerCase().includes(search.toLowerCase()));
   const waiting = members.filter((m) => m.status === "pending").length;
-  const downloads = (type: string) => (
-    <div className="flex gap-2">
-      <a className={`${button} bg-[#c9e6dd]`} href={`/api/care/export?type=${type}&format=csv`}>Download CSV</a>
-      <a className={`${button} bg-[#f1d2be]`} href={`/api/care/export?type=${type}&format=pdf`}>Download PDF</a>
-    </div>
+  const boxes: [string, string, string][] = [["add", "Log an activity", "#c9e6dd"], ["log", "Activity log", "#cfe3f2"]];
+  const managerBoxes: [string, string, string][] = [["staff", waiting ? `Staff (${waiting} waiting)` : "Staff", "#dfd5ec"], ["settings", "Settings and history", "#f2e2b8"]];
+  const box = ([k, label, colour]: [string, string, string], size: string) => (
+    <button key={k} onClick={() => setTab(k)} style={{ backgroundColor: colour }} className={`rounded-xl px-3 text-center font-serif ${size}`}>{label}</button>
   );
 
   return (
     <div className="space-y-3">
       <h1 className="font-serif text-3xl">{home.name}</h1>
-      <div className="flex flex-wrap gap-2">
-        {[["log", "Activity log"], ["staff", waiting ? `Staff (${waiting} waiting)` : "Staff"], ["training", "Training"], ["settings", "Settings and history"]].map(([k, label]) => (
-          <button key={k} onClick={() => setTab(k)} className={`rounded-full border px-4 py-2 text-sm font-semibold ${tab === k ? "bg-[#c9e6dd] border-[#7bb08f]" : "bg-card border-line"}`}>{label}</button>
-        ))}
-      </div>
+      {!manager && <p className="text-clay text-sm">Signed in as {signedInAs}. Sign out when you hand the tablet on.</p>}
+      {tab === "" ? (
+        <>
+          <div className="grid gap-3 sm:grid-cols-2">{boxes.map((x) => box(x, "py-10 text-2xl"))}</div>
+          {manager && (
+            <>
+              <div className="text-sm text-clay">Manager only</div>
+              <div className="grid gap-3 sm:grid-cols-2">{managerBoxes.map((x) => box(x, "py-5 text-lg"))}</div>
+            </>
+          )}
+        </>
+      ) : (
+        <button onClick={() => setTab("")} className="text-sm underline">← Back</button>
+      )}
+
+      {tab === "add" && <LogButtons residents={residents} done={done} onSaved={() => router.refresh()} />}
 
       {tab === "log" && (
         <>
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <input className={`${input} max-w-xs`} placeholder="Search resident, room, activity or staff" value={search} onChange={(e) => setSearch(e.target.value)} />
-            <label className="text-sm flex items-center gap-2"><input type="checkbox" checked={archived} onChange={(e) => setArchived(e.target.checked)} />Show archived</label>
-            {downloads("activity")}
+          <div className="flex flex-wrap items-center gap-3">
+            <select aria-label="Show the log for" className={`${input} max-w-xs font-semibold`} value={who} onChange={(e) => setWho(Number(e.target.value))}>
+              <option value={-1}>Everyone</option>
+              {residents.map((r, i) => <option key={i} value={i}>{r.name}, room {r.room}</option>)}
+            </select>
+            <input className={`${input} max-w-xs`} placeholder="Search" value={search} onChange={(e) => setSearch(e.target.value)} />
+            <label className="text-sm flex items-center gap-2">From<input type="date" className={`${input} !w-auto`} value={from} onChange={(e) => setFrom(e.target.value)} /></label>
+            <label className="text-sm flex items-center gap-2">To<input type="date" className={`${input} !w-auto`} value={to} onChange={(e) => setTo(e.target.value)} /></label>
+            {manager && <label className="text-sm flex items-center gap-2"><input type="checkbox" checked={archived} onChange={(e) => setArchived(e.target.checked)} />Show archived</label>}
           </div>
-          {edit && (
+          {manager && (
+            <div className="flex gap-2">
+              <a className={`${button} bg-[#c9e6dd]`} href={`/api/care/export?type=activity&format=csv&from=${from}&to=${to}`}>Download CSV</a>
+              <a className={`${button} bg-[#f1d2be]`} href={`/api/care/export?type=activity&format=pdf&from=${from}&to=${to}`}>Download PDF</a>
+            </div>
+          )}
+          {manager && edit && (
             <form className={`${card} space-y-2`} onSubmit={async (e) => {
               e.preventDefault();
-              const { id, activityName, occurredAt, resident, room, participation, note } = edit;
-              if (await run(`/api/care/records/${id}`, "PATCH", { activityName, occurredAt, resident, room, participation, note })) setEdit(null);
+              const { id, activityName, occurredAt, resident, room, note } = edit;
+              if (await run(`/api/care/records/${id}`, "PATCH", { activityName, occurredAt, resident, room, note })) setEdit(null);
             }}>
               <div className="font-semibold text-sm">Edit record</div>
               <input className={input} required value={edit.activityName} onChange={(e) => setEdit({ ...edit, activityName: e.target.value })} />
               <input className={input} type="datetime-local" required value={local(edit.occurredAt)} onChange={(e) => e.target.value && setEdit({ ...edit, occurredAt: new Date(e.target.value).toISOString() })} />
               <input className={input} required value={edit.resident} onChange={(e) => setEdit({ ...edit, resident: e.target.value })} />
               <input className={input} required value={edit.room} onChange={(e) => setEdit({ ...edit, room: e.target.value })} />
-              <select className={input} value={edit.participation} onChange={(e) => setEdit({ ...edit, participation: e.target.value })}>
-                {Object.entries(TOOK_PART).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
-              </select>
               <div className="text-xs font-semibold">Activities only. Please don&apos;t write health or care details.</div>
               <textarea className={input} rows={2} maxLength={300} value={edit.note} onChange={(e) => setEdit({ ...edit, note: e.target.value })} />
               <div className="flex gap-2"><button className={`${button} bg-[#c9e6dd]`}>Save changes</button><button type="button" className="text-sm underline" onClick={() => setEdit(null)}>Cancel</button></div>
@@ -110,22 +135,24 @@ export function CareManager({ home, members, records, trainings, signoffs, audit
           )}
           {shown.map((r) => (
             <div key={r.id} className={`${card} text-sm`}>
-              <div className="font-semibold">{r.resident}, room {r.room}: {TOOK_PART[r.participation]}</div>
+              <div className="font-semibold">{r.resident}, room {r.room}{TOOK_PART[r.participation] ? `: ${TOOK_PART[r.participation]}` : ""}</div>
               <div>{r.activityName}</div>
               <div className="text-clay">{r.when}, logged by {r.staff}</div>
               {r.note && <div className="mt-1">{r.note}</div>}
-              <div className="flex gap-3 mt-2 text-xs underline">
-                <button onClick={() => setEdit(r)}>Edit</button>
-                <button onClick={() => run(`/api/care/records/${r.id}`, "PATCH", { archived: !r.archived })}>{r.archived ? "Restore" : "Archive"}</button>
-                <button className="text-red-700" onClick={() => run(`/api/care/records/${r.id}`, "DELETE", undefined, "Delete this record for good? This cannot be undone.")}>Delete</button>
-              </div>
+              {manager && (
+                <div className="flex gap-3 mt-2 text-xs underline">
+                  <button onClick={() => setEdit(r)}>Edit</button>
+                  <button onClick={() => run(`/api/care/records/${r.id}`, "PATCH", { archived: !r.archived })}>{r.archived ? "Restore" : "Archive"}</button>
+                  <button className="text-red-700" onClick={() => run(`/api/care/records/${r.id}`, "DELETE", undefined, "Delete this record for good? This cannot be undone.")}>Delete</button>
+                </div>
+              )}
             </div>
           ))}
           {shown.length === 0 && <div className={`${card} text-sm text-clay`}>Nothing to show.</div>}
         </>
       )}
 
-      {tab === "staff" && (
+      {manager && tab === "staff" && (
         <>
           <div className={`${card} text-sm`}>
             <div className="font-semibold">Invite staff</div>
@@ -133,6 +160,7 @@ export function CareManager({ home, members, records, trainings, signoffs, audit
             <div className="break-all select-all text-clay">{invite}</div>
             <div className="flex gap-2 mt-2">
               <button className={`${button} bg-[#c9e6dd]`} onClick={() => navigator.clipboard.writeText(invite)}>Copy invite link</button>
+              <a className={`${button} bg-[#cfe3f2]`} href={`mailto:?subject=${encodeURIComponent(`Join ${home.name} on Activity Central`)}&body=${encodeURIComponent(`Please open this link to join ${home.name} on Activity Central:\n\n${invite}\n\nEnter your name, email and a password of your own. You can log in once I have approved you.`)}`}>Email the link</a>
               <button className={`${button} border border-line`} onClick={() => run("/api/care/members", "POST", { action: "new-code" }, "Make a new code? The old code and link will stop working.")}>New code</button>
             </div>
           </div>
@@ -149,37 +177,7 @@ export function CareManager({ home, members, records, trainings, signoffs, audit
         </>
       )}
 
-      {tab === "training" && (
-        <>
-          <form className={`${card} space-y-2 text-sm`} onSubmit={async (e) => {
-            e.preventDefault();
-            const form = e.currentTarget;
-            const data = new FormData();
-            data.set("title", t.title); data.set("link", t.link);
-            if (t.file) data.set("file", t.file);
-            if (await run("/api/care/training", "POST", data)) { setT({ title: "", link: "", file: null }); form.reset(); }
-          }}>
-            <div className="font-semibold">Add training</div>
-            <input className={input} required placeholder="Title" value={t.title} onChange={(e) => setT({ ...t, title: e.target.value })} />
-            <input className={input} placeholder="YouTube link (for a video)" value={t.link} onChange={(e) => setT({ ...t, link: e.target.value })} />
-            <div className="text-clay">or a file (PDF, Word, PowerPoint or picture, up to 4 MB)</div>
-            <input type="file" accept=".pdf,.docx,.pptx,.png,.jpg" onChange={(e) => setT({ ...t, file: e.target.files?.[0] ?? null })} />
-            <div><button className={`${button} bg-[#c9e6dd]`}>Add</button></div>
-          </form>
-          <Link href="/dashboard/care/training" className="inline-block text-sm underline">See it as staff do</Link>
-          {trainings.map((x) => (
-            <div key={x.id} className={`${card} text-sm flex items-center justify-between gap-2`}>
-              <div>{x.title} <span className="text-clay">({x.youtubeId ? "video" : "file"}, {signoffs.filter((s) => s.training === x.title).length} signed)</span></div>
-              <button className="text-xs underline text-red-700" onClick={() => run(`/api/care/training/${x.id}`, "DELETE", undefined, "Take this training off the staff list? Sign-offs already made are kept.")}>Remove</button>
-            </div>
-          ))}
-          <div className="flex flex-wrap items-center justify-between gap-2"><div className="font-semibold text-sm">Training record</div>{downloads("training")}</div>
-          {signoffs.map((s) => <div key={s.id} className={`${card} text-sm`}><span className="font-semibold">{s.staff}</span>: {s.training} <span className="text-clay">({s.when})</span></div>)}
-          {signoffs.length === 0 && <div className={`${card} text-sm text-clay`}>Nobody has signed anything off yet.</div>}
-        </>
-      )}
-
-      {tab === "settings" && (
+      {manager && tab === "settings" && (
         <>
           <div className={`${card} text-sm space-y-2`}>
             <div className="font-semibold">How long to keep activity records</div>

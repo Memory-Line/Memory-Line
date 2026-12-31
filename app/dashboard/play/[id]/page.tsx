@@ -29,7 +29,9 @@ import MatchingPairsPlayer from "@/components/MatchingPairsPlayer";
 import SpotDifferencePlayer from "@/components/SpotDifferencePlayer";
 import { GameFrame } from "@/components/EasyView";
 import LogActivity from "@/components/LogActivity";
-import { careContext } from "@/lib/care";
+import ClassicLogActivity from "@/components/ClassicLogActivity";
+import { isEnterprise } from "@/lib/enterprise";
+import { careContext, residentList } from "@/lib/care";
 import { occasionBySlug } from "@/lib/occasions";
 import { OCCASION_COLOURING_FRAME, OCCASION_MATCHING_PICTURES } from "@/lib/occasionPlay";
 
@@ -237,7 +239,9 @@ export default async function PlayPage({ params }: { params: { id: string } }) {
           <GameFrame>
             <div className="[&>*]:mx-auto">{player}</div>
           </GameFrame>
-          {care && <LogActivity activityName={`${template.category}: ${displayTitle(template)}`} />}
+          {care && ((await isEnterprise())
+            ? <LogActivity activityName={`${template.category}: ${displayTitle(template)}`} templateId={template.id} residents={await residentList(care.home.id)} />
+            : <ClassicLogActivity activityName={`${template.category}: ${displayTitle(template)}`} />)}
         </>
       ) : (
         <p className="text-sm text-inkSoft rounded-xl p-4 bg-card border border-line">
