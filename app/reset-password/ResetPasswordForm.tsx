@@ -3,7 +3,7 @@
 import { useState } from "react";
 import Link from "next/link";
 
-export default function ResetPasswordForm({ token }: { token: string }) {
+export default function ResetPasswordForm({ token, first = false }: { token: string; first?: boolean }) {
   const [password, setPassword] = useState("");
   const [confirm, setConfirm] = useState("");
   const [error, setError] = useState<string | null>(null);
@@ -35,8 +35,8 @@ export default function ResetPasswordForm({ token }: { token: string }) {
   if (done) {
     return (
       <>
-        <h1 className="font-serif text-2xl mb-2">Password changed</h1>
-        <p className="text-inkSoft text-sm mb-5">You can now log in with your new password.</p>
+        <h1 className="font-serif text-2xl mb-2">{first ? "Password saved" : "Password changed"}</h1>
+        <p className="text-inkSoft text-sm mb-5">{first ? "You can now log in with your email and this password." : "You can now log in with your new password."}</p>
         <Link
           href="/login"
           className="block w-full text-center rounded-lg bg-sage text-white py-2.5 font-semibold text-sm hover:bg-sageDeep transition-colors"
@@ -49,11 +49,11 @@ export default function ResetPasswordForm({ token }: { token: string }) {
 
   return (
     <>
-      <h1 className="font-serif text-2xl mb-1">Choose a new password</h1>
+      <h1 className="font-serif text-2xl mb-1">{first ? "Choose your password" : "Choose a new password"}</h1>
       <p className="text-inkSoft text-sm mb-6">At least 8 characters.</p>
       <form onSubmit={handleSubmit} className="space-y-4">
         <div>
-          <label htmlFor="password" className="block text-xs font-semibold text-inkSoft mb-1">New password</label>
+          <label htmlFor="password" className="block text-xs font-semibold text-inkSoft mb-1">{first ? "Password" : "New password"}</label>
           <input
             id="password"
             required
@@ -65,7 +65,7 @@ export default function ResetPasswordForm({ token }: { token: string }) {
           />
         </div>
         <div>
-          <label htmlFor="confirm" className="block text-xs font-semibold text-inkSoft mb-1">Confirm new password</label>
+          <label htmlFor="confirm" className="block text-xs font-semibold text-inkSoft mb-1">{first ? "Type it again" : "Confirm new password"}</label>
           <input
             id="confirm"
             required
@@ -91,7 +91,7 @@ export default function ResetPasswordForm({ token }: { token: string }) {
           disabled={loading}
           className="w-full rounded-lg bg-sage text-white py-2.5 font-semibold text-sm hover:bg-sageDeep transition-colors disabled:opacity-60"
         >
-          {loading ? "Saving..." : "Save new password"}
+          {loading ? "Saving..." : first ? "Save password" : "Save new password"}
         </button>
       </form>
     </>

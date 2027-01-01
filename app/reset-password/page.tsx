@@ -2,7 +2,7 @@ import Link from "next/link";
 import Image from "next/image";
 import ResetPasswordForm from "./ResetPasswordForm";
 
-export default function ResetPasswordPage({ searchParams }: { searchParams: { token?: string } }) {
+export default function ResetPasswordPage({ searchParams }: { searchParams: { token?: string; new?: string } }) {
   const token = searchParams.token ?? "";
   return (
     <main className="min-h-screen flex items-center justify-center px-6">
@@ -13,7 +13,7 @@ export default function ResetPasswordPage({ searchParams }: { searchParams: { to
         </Link>
         <div className="rounded-2xl border border-line bg-card p-7">
           {token ? (
-            <ResetPasswordForm token={token} />
+            <ResetPasswordForm token={token} first={searchParams.new === "1"} />
           ) : (
             <>
               <h1 className="font-serif text-2xl mb-2">This link isn't complete</h1>

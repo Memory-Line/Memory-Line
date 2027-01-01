@@ -38,11 +38,11 @@ export default async function CarePage({ searchParams }: { searchParams?: { tab?
       done={await recentlyDone(care.home.id, care.home.ownerId)}
       signedInAs={care.name}
       residents={residents}
-      home={{ name: care.home.name, joinCode: manager ? care.home.joinCode : "", retentionMonths: care.home.retentionMonths, retentionAction: care.home.retentionAction }}
+      home={{ name: care.home.name, joinCode: "", retentionMonths: care.home.retentionMonths, retentionAction: care.home.retentionAction }}
       members={members.map((m) => ({ id: m.id, name: open(m.name), email: emails.find((e) => e.id === m.userId)?.email ?? "", status: m.status }))}
       records={records.map((r) => ({
         id: r.id, activityName: r.activityName, occurredAt: r.occurredAt.toISOString(), when: when(r.occurredAt), resident: open(r.resident), room: open(r.room),
-        participation: r.participation, note: open(r.note), staff: open(r.staffName), archived: !!r.archivedAt,
+        participation: r.participation, note: open(r.note), staff: open(r.staffName), archived: !!r.archivedAt, mine: r.staffUserId === care.userId,
       }))}
       audit={log.map((a) => ({ id: a.id, who: open(a.actorName), action: a.action, what: a.what, when: when(a.at) }))}
     />
