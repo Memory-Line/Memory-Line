@@ -23,7 +23,7 @@ export default async function CarePage({ searchParams }: { searchParams?: { tab?
   const manager = care.role === "manager";
   const [members, records, log, residents] = await Promise.all([
     manager ? prisma.careMember.findMany({ where: { ...where, status: { not: "removed" } }, orderBy: { joinedAt: "asc" } }) : [],
-    prisma.activityRecord.findMany({ where: { ...where, ...(manager ? {} : { archivedAt: null }) }, orderBy: { occurredAt: "desc" }, take: 500 }),
+    prisma.activityRecord.findMany({ where: { ...where, ...(manager ? {} : { archivedAt: null }) }, orderBy: { occurredAt: "desc" }, take: 2000 }),
     manager ? prisma.careAudit.findMany({ where, orderBy: { at: "desc" }, take: 100 }) : [],
     residentList(care.home.id),
   ]);

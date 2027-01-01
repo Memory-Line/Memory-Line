@@ -4,12 +4,11 @@ import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { LogButtons, type Done, type Resident } from "@/components/LogActivity";
 import { inDates } from "@/lib/training";
-import EditRecord from "@/components/EditRecord";
+import RecordTable from "@/components/RecordTable";
 
 const input = "w-full rounded-lg border border-line bg-white px-3 py-2 text-sm";
 const button = "rounded-lg px-3 py-2 text-sm font-semibold disabled:opacity-40";
 const card = "rounded-xl bg-card border border-line p-3";
-const TOOK_PART: Record<string, string> = { joined: "Joined in", watched: "Watched", declined: "Declined" };
 
 async function call(url: string, method: string, body?: unknown) {
   const r = await fetch(url, {
@@ -111,6 +110,7 @@ export function CareManager({ manager, signedInAs, residents, done, initialTab, 
       {tab === "log" && (
         <>
           <div className="flex flex-wrap items-center gap-3">
+            
             <select aria-label="Show the log for" className={`${input} max-w-xs font-semibold`} value={who} onChange={(e) => setWho(Number(e.target.value))}>
               <option value={-1}>Everyone</option>
               {residents.map((r, i) => <option key={i} value={i}>{r.name}, room {r.room}</option>)}
@@ -126,26 +126,9 @@ export function CareManager({ manager, signedInAs, residents, done, initialTab, 
               <a className={`${button} bg-[#f1d2be]`} href={`/api/care/export?type=activity&format=pdf&from=${from}&to=${to}`}>Download PDF</a>
             </div>
           )}
-          {shown.map((r) => (
-            <div key={r.id} className={`${card} text-sm`}>
-              <div className="font-semibold">{r.resident}, room {r.room}{TOOK_PART[r.participation] ? `: ${TOOK_PART[r.participation]}` : ""}</div>
-              <div>{r.activityName}</div>
-              <div className="text-clay">{r.when}, logged by {r.staff}</div>
-              {r.note && <div className="mt-1">{r.note}</div>}
-              {(manager || r.mine) && (
-                <div className="flex flex-wrap items-start gap-3 mt-2 text-xs">
-                  <EditRecord record={r} manager={manager} />
-                  {manager && (
-                    <>
-                      <button className="underline" onClick={() => run(`/api/care/records/${r.id}`, "PATCH", { archived: !r.archived })}>{r.archived ? "Restore" : "Archive"}</button>
-                      <button className="underline text-red-700" onClick={() => run(`/api/care/records/${r.id}`, "DELETE", undefined, "Delete this record for good? This cannot be undone.")}>Delete</button>
-                    </>
-                  )}
-                </div>
-              )}
-            </div>
-          ))}
-          {shown.length === 0 && <div className={`${card} text-sm text-clay`}>Nothing to show.</div>}
+          <RecordTable key={who} rows={shown} manager={manager} one={!!person}
+            onArchive={(r) => run(`/api/care/records/${r.id}`, "PATCH", { archived: !r.archived })}
+            onDelete={(r) => run(`/api/care/records/${r.id}`, "DELETE", undefined, "Delete this record for good? This cannot be undone.")} />
         </>
       )}
 
