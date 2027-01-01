@@ -302,3 +302,16 @@ export function trainingDueEmail(to: string, lines: string[]): Message {
     text: `Training due soon. Please arrange a refresher for:\n\n${lines.map((l) => `- ${l}`).join("\n")}\n\n${page}`,
   };
 }
+
+// To a new member of care home staff: choose your own password.
+export function staffInviteEmail(to: string, name: string, homeName: string, link: string, days: number): Message {
+  return {
+    to,
+    subject: `Your ${homeName} login for Activity Central`,
+    html: layout(
+      "Choose your password",
+      `<p>${name ? `Hello ${esc(name)},` : "Hello,"}</p><p>An account has been made for you at ${esc(homeName)}. Press the button to choose your own password, then log in with this email address.</p>${button(link, "Choose my password")}<p>The link works once and lasts ${days} days.</p>`
+    ),
+    text: `An account has been made for you at ${homeName} on Activity Central. Choose your own password here (the link works once and lasts ${days} days):\n\n${link}\n\nThen log in with this email address.`,
+  };
+}

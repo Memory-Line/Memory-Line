@@ -7,6 +7,7 @@ import { recentlyDone } from "@/lib/careDone";
 import { inDates } from "@/lib/training";
 import { RemoveResident } from "../AddResident";
 import ResidentLog from "../ResidentLog";
+import EditRecord from "@/components/EditRecord";
 
 export const dynamic = "force-dynamic";
 export const metadata = { title: "Resident log | Activity Central" };
@@ -51,6 +52,11 @@ export default async function ResidentPage({ params, searchParams }: { params: {
               Logged by {open(r.staffName)}
               {r.participation && ` · ${PARTICIPATION[r.participation as keyof typeof PARTICIPATION] ?? r.participation}`}
             </div>
+            {(care.role === "manager" || r.staffUserId === care.userId) && (
+              <div className="mt-1">
+                <EditRecord manager={care.role === "manager"} record={{ id: r.id, activityName: r.activityName, occurredAt: r.occurredAt.toISOString(), resident: open(r.resident), room: open(r.room), note: open(r.note) }} />
+              </div>
+            )}
           </div>
         ))}
         {mine.length === 0 && <p className="text-sm text-clay">{from || to ? "Nothing logged between those dates." : "Nothing logged yet."}</p>}

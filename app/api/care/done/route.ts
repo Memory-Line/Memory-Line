@@ -12,12 +12,13 @@ async function POST_(req: Request) {
   if (!(await isEnterprise())) return no("Not authorized", 403);
   const care = await careContext();
   if (!care) return no("Not authorized", 403);
-  const { templateId } = await req.json().catch(() => ({}));
+  const { templateId, seconds } = await req.json().catch(() => ({}));
   if (typeof templateId !== "string" || !(await prisma.template.findUnique({ where: { id: templateId }, select: { id: true } }))) return no("Not found", 404);
+  const taken = Number.isInteger(seconds) && seconds > 0 && seconds <= 14400 ? (seconds as number) : null;
   await prisma.completion.upsert({
     where: { userId_templateId: { userId: care.userId, templateId } },
-    create: { userId: care.userId, templateId },
-    update: { completedAt: new Date() },
+    create: { userId: care.userId, templateId, seconds: taken },
+    update: { completedAt: new Date(), seconds: taken },
   });
   return NextResponse.json({ ok: true });
 }

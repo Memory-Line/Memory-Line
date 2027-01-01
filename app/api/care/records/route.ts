@@ -23,6 +23,7 @@ const schema = z.object({
   occurredAt: z.string().datetime(),
   residentIds: z.array(z.string().min(1)).min(1).max(150),
   note: z.string().trim().max(300).default(""),
+  durationSeconds: z.number().int().min(1).max(14400).nullish().catch(null),
 });
 
 async function POST_(req: Request) {
@@ -56,7 +57,7 @@ async function POST_(req: Request) {
       prisma.activityRecord.create({
         data: {
           careHomeId: care.home.id, activityName: d.activityName, occurredAt: new Date(d.occurredAt),
-          resident: p.name, room: p.room, residentId: p.id, participation: "", note: seal(d.note),
+          resident: p.name, room: p.room, residentId: p.id, participation: "", note: seal(d.note), durationSeconds: d.durationSeconds ?? null,
           staffUserId: care.userId, staffName: seal(care.name),
         },
       })

@@ -367,6 +367,7 @@ model Completion {
   templateId  String
   template    Template @relation(fields: [templateId], references: [id], onDelete: Cascade)
   completedAt DateTime @default(now())
+  seconds     Int?     // how long it took, when a care home member finished it
 
   @@unique([userId, templateId])
 }
@@ -471,6 +472,7 @@ model ActivityRecord {
   room          String    // encrypted
   participation String    // older entries: joined | watched | declined; newer ones are blank
   residentId    String?   // the CareResident it was logged for
+  durationSeconds Int?    // website activities only: from opening it to finishing it
   note          String    // encrypted
   staffUserId   String
   staffName     String    // encrypted

@@ -14,5 +14,5 @@ export async function recentlyDone(careHomeId: string, ownerId: string) {
   const seen = new Set<string>();
   return rows
     .filter((r) => !seen.has(r.templateId) && !!seen.add(r.templateId))
-    .map((r) => ({ templateId: r.templateId, name: `${categoryLabel(r.template.category)}: ${displayTitle(r.template)}`, at: r.completedAt.toISOString() }));
+    .map((r) => ({ templateId: r.templateId, name: `${categoryLabel(r.template.category)}: ${displayTitle(r.template)}`, at: r.completedAt.toISOString(), seconds: r.seconds }));
 }

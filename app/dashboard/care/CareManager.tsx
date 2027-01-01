@@ -4,6 +4,7 @@ import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { LogButtons, type Done, type Resident } from "@/components/LogActivity";
 import { inDates } from "@/lib/training";
+import EditRecord from "@/components/EditRecord";
 
 const input = "w-full rounded-lg border border-line bg-white px-3 py-2 text-sm";
 const button = "rounded-lg px-3 py-2 text-sm font-semibold disabled:opacity-40";
@@ -34,7 +35,7 @@ export function CareSetup() {
   );
 }
 
-type Rec = { id: string; activityName: string; occurredAt: string; when: string; resident: string; room: string; participation: string; note: string; staff: string; archived: boolean };
+type Rec = { id: string; activityName: string; occurredAt: string; when: string; resident: string; room: string; participation: string; note: string; staff: string; archived: boolean; mine: boolean };
 type Props = {
   manager: boolean;
   signedInAs: string;
@@ -54,21 +55,29 @@ export function CareManager({ manager, signedInAs, residents, done, initialTab, 
   const router = useRouter();
   const [tab, setTab] = useState(initialTab);
   const [who, setWho] = useState(-1);
-  const [invite, setInvite] = useState("");
   const [search, setSearch] = useState("");
   const [from, setFrom] = useState("");
   const [to, setTo] = useState("");
   const [archived, setArchived] = useState(false);
-  const [edit, setEdit] = useState<Rec | null>(null);
+  const [newStaff, setNewStaff] = useState({ name: "", email: "" });
+  const [sentMsg, setSentMsg] = useState("");
   const [months, setMonths] = useState(home.retentionMonths);
   const [action, setAction] = useState(home.retentionAction);
-  useEffect(() => setInvite(`${window.location.origin}/care/join#code=${home.joinCode}`), [home.joinCode]);
 
   const run = async (url: string, method: string, body?: unknown, ask?: string) => {
     if (ask && !window.confirm(ask)) return false;
     const ok = await call(url, method, body);
     if (ok) router.refresh();
     return ok;
+  };
+  const staffLink = async (body: unknown, to: string) => {
+    setSentMsg("");
+    const r = await fetch("/api/care/staff", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) }).catch(() => null);
+    const j = await r?.json().catch(() => null);
+    if (!r?.ok) { setSentMsg(j?.error ?? "That didn't work. Please try again."); return false; }
+    setSentMsg(j.sent ? `Password link emailed to ${to}.` : `The account is ready, but the email to ${to} didn't send. Press "Email password link" to try again.`);
+    router.refresh();
+    return true;
   };
   const person = residents[who];
   const shown = records.filter((r) => r.archived === archived && inDates(r.when, from, to) && (!person || (r.resident === person.name && r.room === person.room)) && `${r.resident} ${r.room} ${r.activityName} ${r.staff}`.toLowerCase().includes(search.toLowerCase()));
@@ -117,33 +126,21 @@ export function CareManager({ manager, signedInAs, residents, done, initialTab, 
               <a className={`${button} bg-[#f1d2be]`} href={`/api/care/export?type=activity&format=pdf&from=${from}&to=${to}`}>Download PDF</a>
             </div>
           )}
-          {manager && edit && (
-            <form className={`${card} space-y-2`} onSubmit={async (e) => {
-              e.preventDefault();
-              const { id, activityName, occurredAt, resident, room, note } = edit;
-              if (await run(`/api/care/records/${id}`, "PATCH", { activityName, occurredAt, resident, room, note })) setEdit(null);
-            }}>
-              <div className="font-semibold text-sm">Edit record</div>
-              <input className={input} required value={edit.activityName} onChange={(e) => setEdit({ ...edit, activityName: e.target.value })} />
-              <input className={input} type="datetime-local" required value={local(edit.occurredAt)} onChange={(e) => e.target.value && setEdit({ ...edit, occurredAt: new Date(e.target.value).toISOString() })} />
-              <input className={input} required value={edit.resident} onChange={(e) => setEdit({ ...edit, resident: e.target.value })} />
-              <input className={input} required value={edit.room} onChange={(e) => setEdit({ ...edit, room: e.target.value })} />
-              <div className="text-xs font-semibold">Activities only. Please don&apos;t write health or care details.</div>
-              <textarea className={input} rows={2} maxLength={300} value={edit.note} onChange={(e) => setEdit({ ...edit, note: e.target.value })} />
-              <div className="flex gap-2"><button className={`${button} bg-[#c9e6dd]`}>Save changes</button><button type="button" className="text-sm underline" onClick={() => setEdit(null)}>Cancel</button></div>
-            </form>
-          )}
           {shown.map((r) => (
             <div key={r.id} className={`${card} text-sm`}>
               <div className="font-semibold">{r.resident}, room {r.room}{TOOK_PART[r.participation] ? `: ${TOOK_PART[r.participation]}` : ""}</div>
               <div>{r.activityName}</div>
               <div className="text-clay">{r.when}, logged by {r.staff}</div>
               {r.note && <div className="mt-1">{r.note}</div>}
-              {manager && (
-                <div className="flex gap-3 mt-2 text-xs underline">
-                  <button onClick={() => setEdit(r)}>Edit</button>
-                  <button onClick={() => run(`/api/care/records/${r.id}`, "PATCH", { archived: !r.archived })}>{r.archived ? "Restore" : "Archive"}</button>
-                  <button className="text-red-700" onClick={() => run(`/api/care/records/${r.id}`, "DELETE", undefined, "Delete this record for good? This cannot be undone.")}>Delete</button>
+              {(manager || r.mine) && (
+                <div className="flex flex-wrap items-start gap-3 mt-2 text-xs">
+                  <EditRecord record={r} manager={manager} />
+                  {manager && (
+                    <>
+                      <button className="underline" onClick={() => run(`/api/care/records/${r.id}`, "PATCH", { archived: !r.archived })}>{r.archived ? "Restore" : "Archive"}</button>
+                      <button className="underline text-red-700" onClick={() => run(`/api/care/records/${r.id}`, "DELETE", undefined, "Delete this record for good? This cannot be undone.")}>Delete</button>
+                    </>
+                  )}
                 </div>
               )}
             </div>
@@ -154,20 +151,22 @@ export function CareManager({ manager, signedInAs, residents, done, initialTab, 
 
       {manager && tab === "staff" && (
         <>
-          <div className={`${card} text-sm`}>
-            <div className="font-semibold">Invite staff</div>
-            <div className="mt-1">Join code: <span className="font-semibold tracking-widest select-all">{home.joinCode}</span></div>
-            <div className="break-all select-all text-clay">{invite}</div>
-            <div className="flex gap-2 mt-2">
-              <button className={`${button} bg-[#c9e6dd]`} onClick={() => navigator.clipboard.writeText(invite)}>Copy invite link</button>
-              <a className={`${button} bg-[#cfe3f2]`} href={`mailto:?subject=${encodeURIComponent(`Join ${home.name} on Activity Central`)}&body=${encodeURIComponent(`Please open this link to join ${home.name} on Activity Central:\n\n${invite}\n\nEnter your name, email and a password of your own. You can log in once I have approved you.`)}`}>Email the link</a>
-              <button className={`${button} border border-line`} onClick={() => run("/api/care/members", "POST", { action: "new-code" }, "Make a new code? The old code and link will stop working.")}>New code</button>
-            </div>
-          </div>
+          <form className={`${card} text-sm space-y-2`} onSubmit={async (e) => {
+            e.preventDefault();
+            if (await staffLink(newStaff, newStaff.email)) setNewStaff({ name: "", email: "" });
+          }}>
+            <div className="font-semibold">Add a member of staff</div>
+            <label className="block">Name<input className={input} required maxLength={80} autoComplete="off" value={newStaff.name} onChange={(e) => setNewStaff({ ...newStaff, name: e.target.value })} /></label>
+            <label className="block">Email<input className={input} type="email" required maxLength={200} autoComplete="off" value={newStaff.email} onChange={(e) => setNewStaff({ ...newStaff, email: e.target.value })} /></label>
+            <button className={`${button} bg-[#c9e6dd]`}>Make account and email the link</button>
+            <div className="text-clay">They choose their own password from the email. They can&apos;t see the manager&apos;s pages.</div>
+          </form>
+          {sentMsg && <div role="status" className={`${card} text-sm font-semibold`}>{sentMsg}</div>}
           {members.map((m) => (
             <div key={m.id} className={`${card} text-sm flex flex-wrap items-center justify-between gap-2`}>
               <div><div className="font-semibold">{m.name}</div><div className="text-clay">{m.email}</div></div>
               <div className="flex gap-2">
+                {m.status === "active" && <button className={`${button} border border-line`} onClick={() => staffLink({ resendId: m.id }, m.email)}>Email password link</button>}
                 {m.status === "pending" && <button className={`${button} bg-[#c9e6dd]`} onClick={() => run("/api/care/members", "POST", { action: "approve", id: m.id })}>Approve</button>}
                 <button className={`${button} border border-line text-red-700`} onClick={() => run("/api/care/members", "POST", { action: "remove", id: m.id }, `Remove ${m.name}? They lose access straight away.`)}>Remove</button>
               </div>

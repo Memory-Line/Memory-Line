@@ -1,12 +1,12 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 
 export const ACTIVITY_FINISHED = "activity-finished";
 
 export type Resident = { id: string; name: string; room: string };
-export type Done = { templateId: string; name: string; at: string };
+export type Done = { templateId: string; name: string; at: string; seconds?: number | null };
 
 const input = "w-full rounded-lg border border-line bg-white px-3 py-3 text-base";
 export const logButton = "rounded-lg border-2 border-[#111] px-4 py-3 text-base font-semibold";
@@ -15,8 +15,8 @@ export const logButton = "rounded-lg border-2 border-[#111] px-4 py-3 text-base 
 const local = (d: Date) => new Date(d.getTime() - d.getTimezoneOffset() * 60000).toISOString().slice(0, 16);
 
 // One form for every kind of log: the resident (or, for a group, several) and a note typed by the staff member.
-export function LogForm({ activityName, when, editable, group, residents, residentId, onClose, onSaved }: {
-  activityName: string; when?: string; editable?: boolean; group?: boolean;
+export function LogForm({ activityName, seconds, when, editable, group, residents, residentId, onClose, onSaved }: {
+  activityName: string; seconds?: number | null; when?: string; editable?: boolean; group?: boolean;
   residents: Resident[]; residentId?: string; onClose: () => void; onSaved?: () => void;
 }) {
   const [name, setName] = useState(activityName);
@@ -33,7 +33,7 @@ export function LogForm({ activityName, when, editable, group, residents, reside
     e.preventDefault();
     if (!at) return;
     setBusy(true); setMsg(null);
-    const r = await fetch("/api/care/records", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ activityName: name, occurredAt: at.toISOString(), residentIds: picked, note }) });
+    const r = await fetch("/api/care/records", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ activityName: name, occurredAt: at.toISOString(), residentIds: picked, note, durationSeconds: seconds ?? null }) });
     const j = await r.json().catch(() => ({}));
     setBusy(false);
     if (!r.ok) return setMsg({ ok: false, text: j.error || "Could not save. Please try again." });
@@ -120,7 +120,7 @@ export function LogButtons({ residents, done, residentId, onSaved }: { residents
         </div>
       )}
       {open === "import" && picked && (
-        <LogForm key={picked.item.templateId + picked.group} activityName={picked.item.name} when={picked.item.at} group={picked.group} residents={residents} residentId={residentId} onClose={() => setPicked(null)} onSaved={onSaved} />
+        <LogForm key={picked.item.templateId + picked.group} activityName={picked.item.name} seconds={picked.item.seconds} when={picked.item.at} group={picked.group} residents={residents} residentId={residentId} onClose={() => setPicked(null)} onSaved={onSaved} />
       )}
     </div>
   );
@@ -131,15 +131,21 @@ export function LogButtons({ residents, done, residentId, onSaved }: { residents
 export default function LogActivity({ activityName, templateId, residents }: { activityName: string; templateId: string; residents: Resident[] }) {
   const [finished, setFinished] = useState(false);
   const [open, setOpen] = useState<"" | "one" | "group">("");
+  // Timed from opening the activity to finishing it. A page left open for hours isn't counted.
+  const started = useRef(Date.now());
+  const [seconds, setSeconds] = useState<number | null>(null);
+  useEffect(() => {
+    if (!finished) return;
+    const s = Math.round((Date.now() - started.current) / 1000);
+    const taken = s > 0 && s <= 14400 ? s : null;
+    setSeconds(taken);
+    fetch("/api/care/done", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ templateId, seconds: taken }) }).catch(() => {});
+  }, [finished, templateId]);
   useEffect(() => {
     const done = () => setFinished(true);
     window.addEventListener(ACTIVITY_FINISHED, done);
     return () => window.removeEventListener(ACTIVITY_FINISHED, done);
   }, []);
-  useEffect(() => {
-    if (finished) fetch("/api/care/done", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ templateId }) }).catch(() => {});
-  }, [finished, templateId]);
-
   if (!finished) {
     return (
       <div className="my-4 flex justify-center">
@@ -153,7 +159,7 @@ export default function LogActivity({ activityName, templateId, residents }: { a
         <button type="button" onClick={() => setOpen("one")} className={`${logButton} ${open === "one" ? "bg-[#2F7A63] text-white" : "bg-white"}`}>Log this activity</button>
         <button type="button" onClick={() => setOpen("group")} className={`${logButton} ${open === "group" ? "bg-[#2F7A63] text-white" : "bg-white"}`}>Log group activity</button>
       </div>
-      {open && <LogForm key={open} activityName={activityName} group={open === "group"} residents={residents} onClose={() => setOpen("")} />}
+      {open && <LogForm key={open} activityName={activityName} seconds={seconds} group={open === "group"} residents={residents} onClose={() => setOpen("")} />}
     </div>
   );
 }
